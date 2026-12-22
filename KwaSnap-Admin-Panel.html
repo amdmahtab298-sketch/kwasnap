@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07060f">
+<title>KwaSnap Admin Panel</title>
+<style>
+/* KwaSnap Admin Panel — bhara hua professional dashboard, fully responsive
+   Desktop ≥1024: sidebar + chaudi multi-column grid
+   Tablet 640–1023: patli icon-rail sidebar + do column
+   Mobile <640: bottom nav, ek column, bade tap target (≥48px), text ≥15px */
+:root{
+  --bg:#07060f; --card:rgba(255,255,255,.05); --card2:rgba(255,255,255,.085);
+  --border:rgba(255,255,255,.12); --text:#f5f2ff; --muted:rgba(245,242,255,.66);
+  --violet:#7c3aed; --magenta:#ec4899; --coral:#fb7185; --cyan:#06b6d4;
+  --green:#34d399; --red:#f87171; --amber:#facc15;
+  --grad:linear-gradient(90deg,var(--violet),var(--magenta),var(--coral));
+  --radius:20px;
+  --shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:
+    radial-gradient(900px 500px at 85% -5%,rgba(124,58,237,.28),transparent 60%),
+    radial-gradient(800px 480px at -10% 95%,rgba(6,182,212,.18),transparent 60%),
+    radial-gradient(600px 400px at 55% 110%,rgba(236,72,153,.14),transparent 60%),
+    var(--bg);
+  color:var(--text);min-height:100vh;font-size:15px;line-height:1.5;
+}
+.bg-glow{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+.g1{width:460px;height:460px;background:rgba(124,58,237,.34);top:-160px;right:-90px}
+.g2{width:380px;height:380px;background:rgba(6,182,212,.2);bottom:-140px;left:220px}
+.g3{width:300px;height:300px;background:rgba(236,72,153,.18);top:42%;left:-140px}
+button{font-family:inherit}
+[hidden]{display:none!important}
+
+/* ---------- Sidebar ---------- */
+.sidebar{
+  position:fixed;inset:0 auto 0 0;width:264px;z-index:20;
+  display:flex;flex-direction:column;padding:24px 16px;
+  background:rgba(13,10,31,.86);backdrop-filter:blur(16px);
+  border-right:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:13px;padding:2px 6px 22px}
+.brand-logo{
+  width:50px;height:50px;border-radius:15px;flex:none;
+  background:var(--grad);display:flex;align-items:center;justify-content:center;
+  font-size:26px;font-weight:900;color:#fff;box-shadow:0 10px 26px rgba(236,72,153,.5);
+}
+.brand-logo.small{width:42px;height:42px;font-size:21px;border-radius:12px}
+.brand-name{font-size:22px;font-weight:900;line-height:1.1}
+.brand-name.small{font-size:18px}
+.brand-sub{font-size:10px;letter-spacing:2.2px;color:var(--muted);margin-top:3px;font-weight:800}
+.side-nav{display:flex;flex-direction:column;gap:6px;flex:1;overflow-y:auto}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:52px;border-radius:15px;
+  color:var(--muted);text-decoration:none;font-weight:800;font-size:15px;
+  border:1px solid transparent;transition:all .22s;position:relative;overflow:hidden;
+}
+.nav-item .ni{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  width:36px;height:36px;border-radius:12px;font-size:18px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);transition:all .25s;
+}
+.nav-item:hover{background:var(--card2);color:var(--text);transform:translateX(3px)}
+.nav-item:hover .ni{transform:scale(1.1) rotate(-4deg)}
+.nav-item.on{background:var(--grad);color:#fff;box-shadow:0 10px 24px rgba(236,72,153,.4)}
+.nav-item.on .ni{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.35)}
+.nav-item:active{transform:scale(.97)}
+.side-foot{border-top:1px solid var(--border);padding:15px 6px 2px;font-size:13px}
+.live-dot-wrap{display:flex;align-items:center;gap:8px;font-weight:800}
+.live-dot{width:11px;height:11px;border-radius:50%;background:var(--amber);flex:none;box-shadow:0 0 12px var(--amber);animation:pulse 1.6s ease infinite}
+.live-dot.ok{background:var(--green);box-shadow:0 0 12px var(--green)}
+.live-dot.bad{background:var(--red);box-shadow:0 0 12px var(--red)}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.updated,.side-ver{color:var(--muted);margin-top:6px;font-size:12.5px}
+
+/* ---------- Main ---------- */
+.main{margin-left:264px;padding:26px 34px 48px;position:relative;z-index:1;max-width:1240px}
+.topbar{display:none}
+.page-head{margin:2px 0 20px}
+.page-head h1{margin:0;font-size:34px;font-weight:900;letter-spacing:-.5px}
+.page-head p{margin:5px 0 0;color:var(--muted);font-size:15px}
+.page{display:none}
+.page.on{display:block;animation:pageIn .34s ease both}
+@keyframes pageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+.card{
+  background:linear-gradient(160deg,var(--card2),var(--card));
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:24px;margin-bottom:18px;backdrop-filter:blur(10px);box-shadow:var(--shadow);
+  min-width:0;
+}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:10px}
+.card-head h3{margin:0;font-size:20px;font-weight:900}
+.card-head p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.note-card h3{margin:0 0 8px;font-size:17px}
+.note-card p{margin:0;color:var(--muted);font-size:15px;line-height:1.65}
+.field-label{display:block;font-size:12.5px;font-weight:900;letter-spacing:.6px;color:var(--muted);margin:18px 0 8px;text-transform:uppercase}
+textarea,input[type="number"],input[type="url"],input[type="text"]{
+  width:100%;background:rgba(0,0,0,.36);border:1.5px solid var(--border);border-radius:14px;
+  color:var(--text);font:inherit;font-size:16px;padding:14px 15px;outline:none;transition:border-color .2s,box-shadow .2s;
+  min-height:52px;
+}
+textarea{resize:vertical;line-height:1.55}
+textarea:focus,input:focus{border-color:var(--magenta);box-shadow:0 0 0 4px rgba(236,72,153,.18)}
+.hint{color:var(--muted);font-size:14px;line-height:1.65;margin:13px 0 0;word-break:break-word}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-grid .field-label{margin-top:6px}
+
+/* ---------- Hero ---------- */
+.hero{
+  display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:22px;align-items:center;
+  border-radius:26px;padding:30px;margin-bottom:18px;position:relative;overflow:hidden;
+  background:
+    radial-gradient(520px 300px at 90% 0%,rgba(236,72,153,.42),transparent 62%),
+    radial-gradient(460px 300px at 0% 110%,rgba(6,182,212,.34),transparent 62%),
+    linear-gradient(135deg,rgba(124,58,237,.5),rgba(30,16,64,.92) 58%);
+  border:1px solid rgba(255,255,255,.2);box-shadow:0 24px 54px rgba(124,58,237,.38);
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:900;
+  background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.24);
+  padding:7px 14px;border-radius:99px;
+}
+.hero h2{margin:14px 0 8px;font-size:42px;font-weight:900;letter-spacing:-.8px;line-height:1.05}
+.hero-main>p{margin:0;color:rgba(245,242,255,.84);font-size:15.5px;line-height:1.65;max-width:640px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.hero-chip{
+  background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.2);border-radius:99px;
+  padding:8px 14px;font-size:13.5px;font-weight:800;word-break:break-word;
+}
+.quick-actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:20px}
+.qa-btn{
+  min-height:52px;padding:13px 20px;border-radius:15px;cursor:pointer;position:relative;overflow:hidden;
+  font:inherit;font-weight:900;font-size:15px;color:var(--text);
+  background:rgba(255,255,255,.11);border:1.5px solid rgba(255,255,255,.26);
+  transition:transform .15s,background .2s;
+}
+.qa-btn:hover{background:rgba(255,255,255,.2);transform:translateY(-2px)}
+.qa-btn:active{transform:scale(.96)}
+.qa-primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 14px 30px rgba(236,72,153,.5)}
+.hero-side{text-align:center}
+.hero-ring{
+  width:168px;height:168px;margin:0 auto;border-radius:50%;
+  background:conic-gradient(var(--green) calc(var(--pct,100)*1%),rgba(255,255,255,.14) 0);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 18px 40px rgba(0,0,0,.45);
+}
+.hero-ring-in{
+  width:132px;height:132px;border-radius:50%;background:#171034;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border:1px solid rgba(255,255,255,.16);
+}
+.hero-ring-in b{font-size:38px;font-weight:900;line-height:1}
+.hero-ring-in span{font-size:12.5px;color:var(--muted);font-weight:800}
+.hero-side-sub{margin-top:13px;font-size:13.5px;color:rgba(245,242,255,.82);font-weight:700;line-height:1.55}
+
+/* ---------- Stat cards ---------- */
+.stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.stat-card{
+  border-radius:var(--radius);padding:20px;cursor:pointer;position:relative;overflow:hidden;
+  border:1px solid var(--border);box-shadow:var(--shadow);min-width:0;
+  background:linear-gradient(155deg,var(--card2),var(--card));
+  transition:transform .2s,border-color .2s;animation:pageIn .45s ease both;
+}
+.stat-card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--accent,var(--grad))}
+.stat-card::after{content:"›";position:absolute;top:12px;right:16px;font-size:26px;font-weight:900;color:rgba(245,242,255,.32);transition:all .25s}
+.stat-card:hover{transform:translateY(-4px);border-color:rgba(236,72,153,.55)}
+.stat-card:hover::after{color:#fff;transform:translateX(3px)}
+.stat-card:active{transform:scale(.965)}
+.stat-icon{
+  display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;
+  border-radius:16px;font-size:27px;background:var(--accent-bg,linear-gradient(135deg,rgba(124,58,237,.42),rgba(236,72,153,.34)));
+  border:1px solid rgba(255,255,255,.15);
+}
+.stat-name{font-weight:900;font-size:15px;margin-top:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.stat-big{font-size:30px;font-weight:900;line-height:1.15;margin-top:3px;word-break:break-word}
+.stat-sub{margin-top:5px;font-size:13.5px;color:var(--muted);line-height:1.5;word-break:break-word}
+.state-on{color:var(--green)} .state-off{color:var(--muted)} .state-warn{color:var(--amber)} .state-bad{color:var(--red)}
+
+/* ---------- Dashboard do column ---------- */
+.dash-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
+.dash-cols .card{margin-bottom:18px}
+.control-row{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;
+  padding:13px 10px;min-height:62px;border:none;border-bottom:1px solid rgba(255,255,255,.08);
+  background:transparent;color:var(--text);font:inherit;border-radius:12px;transition:background .2s;
+  position:relative;overflow:hidden;
+}
+.control-row:last-child{border-bottom:none}
+.control-row:hover{background:var(--card2)}
+.control-row:active{transform:scale(.985)}
+.control-icon{
+  width:46px;height:46px;border-radius:14px;flex:none;font-size:22px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,rgba(124,58,237,.4),rgba(236,72,153,.3));
+  border:1px solid rgba(255,255,255,.14);
+}
+.control-text{flex:1;min-width:0}
+.control-text b{display:block;font-size:15.5px}
+.control-text span{display:block;font-size:13px;color:var(--muted);word-break:break-word}
+.control-state{font-weight:900;font-size:13.5px;text-align:right;flex:none;max-width:42%}
+.activity-row{display:flex;gap:12px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.08);align-items:flex-start}
+.activity-row:last-of-type{border-bottom:none}
+.activity-dot{width:11px;height:11px;border-radius:50%;margin-top:6px;flex:none}
+.activity-row b{font-size:14.5px}
+.activity-row p{margin:2px 0 0;font-size:13.5px;color:var(--muted);line-height:1.55;word-break:break-word}
+.config-summary{
+  margin-top:15px;background:rgba(0,0,0,.32);border:1px dashed rgba(255,255,255,.2);
+  border-radius:14px;padding:14px 15px;font-size:13.5px;line-height:1.7;color:var(--muted);word-break:break-word;
+}
+.config-summary b{color:var(--text)}
+
+/* ---------- Buttons (har button custom) ---------- */
+.save-btn{
+  margin-top:22px;width:100%;min-height:58px;border:none;cursor:pointer;border-radius:16px;padding:16px;
+  position:relative;overflow:hidden;letter-spacing:.3px;
+  background:var(--grad);color:#fff;font:inherit;font-weight:900;font-size:16.5px;
+  box-shadow:0 14px 30px rgba(236,72,153,.45),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .15s,opacity .2s;
+}
+.save-btn.big{min-height:64px;font-size:18px;border-radius:18px}
+.save-btn::before{
+  content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);
+  transform:skewX(-20deg);transition:left .55s ease;
+}
+.save-btn:hover::before{left:130%}
+.save-btn:active{transform:scale(.97)}
+.save-btn:disabled{opacity:.6;cursor:wait}
+.save-btn.loading{pointer-events:none;opacity:.94}
+.save-btn.loading::after{
+  content:"";display:inline-block;width:18px;height:18px;margin-left:11px;vertical-align:-3px;
+  border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.save-btn.success{
+  background:linear-gradient(90deg,#059669,#34d399);
+  box-shadow:0 14px 30px rgba(52,211,153,.45),inset 0 1px 0 rgba(255,255,255,.35);
+  animation:tickPop .45s ease both;
+}
+@keyframes tickPop{0%{transform:scale(.96)}55%{transform:scale(1.025)}100%{transform:scale(1)}}
+
+/* Custom bade toggle switch ✓/✕ */
+.switch{position:relative;width:66px;height:38px;flex:none;cursor:pointer;display:inline-block}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch span{
+  position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.13);
+  border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 2px 7px rgba(0,0,0,.45);
+  transition:background .25s;
+}
+.switch span::before{
+  content:"✕";position:absolute;right:11px;top:50%;transform:translateY(-50%);
+  font-size:12px;font-weight:900;color:rgba(255,255,255,.55);transition:opacity .2s;
+}
+.switch span::after{
+  content:"";position:absolute;left:4px;top:3px;width:30px;height:30px;border-radius:50%;
+  background:linear-gradient(180deg,#fff,#d9d4f5);box-shadow:0 2px 8px rgba(0,0,0,.4);
+  transition:transform .32s cubic-bezier(.34,1.56,.64,1),width .15s;
+}
+.switch input:checked+span{
+  background:var(--plat-grad,var(--grad));border-color:transparent;
+  box-shadow:0 6px 18px rgba(236,72,153,.4),inset 0 1px 0 rgba(255,255,255,.3);
+}
+.switch-warn input:checked+span{background:linear-gradient(90deg,#d97706,#f59e0b);box-shadow:0 6px 18px rgba(245,158,11,.45)}
+.switch input:checked+span::before{content:"✓";right:auto;left:12px;color:#fff}
+.switch input:checked+span::after{transform:translateX(28px)}
+.switch:active span::after{width:35px}
+.switch input:checked:active+span::after{transform:translateX(23px)}
+
+.state-pill{
+  flex:none;font-size:13px;font-weight:900;padding:8px 15px;border-radius:99px;
+  background:rgba(255,255,255,.09);border:1px solid var(--border);
+}
+.state-pill.on{color:var(--green);border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.12)}
+.state-pill.warn{color:var(--amber);border-color:rgba(250,204,21,.55);background:rgba(250,204,21,.1)}
+.state-line{font-size:14.5px;font-weight:800;margin:4px 0 2px}
+.toggle-row{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  margin-top:20px;padding:16px;border-radius:16px;
+  background:rgba(0,0,0,.28);border:1px solid var(--border);
+}
+.toggle-text b{display:block;font-size:16px}
+.toggle-text span{display:block;font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.55}
+
+/* ---------- Update page ---------- */
+.live-upd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.live-upd-item{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:15px;padding:15px 16px;min-width:0}
+.live-upd-item small{display:block;font-size:11.5px;font-weight:900;letter-spacing:.7px;color:var(--muted);text-transform:uppercase}
+.live-upd-item b{display:block;font-size:17px;margin-top:4px;word-break:break-word;line-height:1.45}
+.live-upd-item.wide{grid-column:1/-1}
+.file-drop{
+  display:flex;align-items:center;gap:15px;cursor:pointer;min-height:78px;
+  border:2px dashed rgba(236,72,153,.55);border-radius:17px;padding:16px;
+  background:linear-gradient(135deg,rgba(124,58,237,.18),rgba(236,72,153,.12));
+  transition:background .2s,transform .15s;position:relative;overflow:hidden;
+}
+.file-drop:hover{background:linear-gradient(135deg,rgba(124,58,237,.3),rgba(236,72,153,.22))}
+.file-drop:active{transform:scale(.985)}
+.file-drop input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.file-icon{font-size:34px;flex:none}
+.file-text{flex:1;min-width:0}
+.file-text b{display:block;font-size:16px;word-break:break-word}
+.file-text small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.file-btn{
+  flex:none;background:var(--grad);color:#fff;font-weight:900;font-size:14.5px;
+  padding:12px 20px;border-radius:99px;box-shadow:0 10px 22px rgba(236,72,153,.4);pointer-events:none;
+}
+.upload-wrap{margin-top:15px}
+.upload-bar{height:16px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;border:1px solid var(--border)}
+.upload-fill{
+  height:100%;width:0%;border-radius:99px;background:var(--grad);
+  box-shadow:0 0 16px rgba(236,72,153,.65);transition:width .25s ease;
+}
+.upload-text{margin-top:8px;font-size:14px;font-weight:800}
+.legacy-card summary{cursor:pointer;font-size:17px;font-weight:900;min-height:48px;display:flex;align-items:center}
+.legacy-card summary:active{opacity:.75}
+
+/* ---------- Preview (phone jaisa) ---------- */
+.preview-phone{
+  border:1px solid var(--border);border-radius:20px;overflow:hidden;background:#0d0a1f;
+  box-shadow:inset 0 0 0 4px rgba(255,255,255,.03),0 16px 34px rgba(0,0,0,.4);
+  max-width:460px;
+}
+.preview-bar{
+  background:var(--grad);color:#fff;font-weight:800;font-size:14.5px;
+  padding:13px 15px;display:flex;justify-content:space-between;gap:10px;word-break:break-word;
+}
+.preview-x{opacity:.85;flex:none}
+.preview-body{padding:30px 20px;text-align:center;color:var(--muted);font-weight:800;font-size:15px;line-height:1.7}
+.preview-body small{font-size:12.5px;font-weight:700}
+.preview-maint{padding:38px 24px;text-align:center}
+.preview-maint-icon{font-size:52px;margin-bottom:10px}
+.preview-maint-title{font-size:21px;font-weight:900;margin-bottom:8px}
+#maintPreview{font-weight:700;font-size:15.5px;line-height:1.6;color:rgba(245,242,255,.88);word-break:break-word}
+.preview-maint-note{margin-top:16px;display:inline-block;background:rgba(52,211,153,.15);color:var(--green);border:1px solid rgba(52,211,153,.45);padding:8px 15px;border-radius:99px;font-size:13.5px;font-weight:900}
+.preview-update{padding:30px 24px;text-align:center}
+.pu-icon{
+  width:72px;height:72px;margin:0 auto 13px;border-radius:22px;font-size:36px;
+  display:flex;align-items:center;justify-content:center;background:var(--grad);
+  box-shadow:0 14px 30px rgba(236,72,153,.45);
+}
+.pu-title{font-size:21px;font-weight:900}
+.pu-ver{color:var(--muted);font-weight:800;font-size:14px;margin-top:4px}
+.pu-log{margin:14px auto 0;font-size:14.5px;line-height:1.65;color:rgba(245,242,255,.88);white-space:pre-line;word-break:break-word;text-align:left;max-width:360px}
+.pu-btns{display:flex;gap:11px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.pu-btn{padding:13px 22px;border-radius:99px;font-weight:900;font-size:14.5px}
+.pu-btn.main{background:var(--grad);color:#fff;box-shadow:0 10px 24px rgba(236,72,153,.45)}
+.pu-btn.ghost{border:1.5px solid var(--border);color:var(--muted)}
+.warn-box{
+  margin-top:15px;border-radius:16px;padding:16px 18px;
+  background:linear-gradient(135deg,rgba(245,158,11,.16),rgba(248,113,113,.1));
+  border:1px solid rgba(250,204,21,.45);font-size:14.5px;line-height:1.6;
+}
+.warn-box ul{margin:9px 0 0;padding-left:4px;list-style:none}
+.warn-box li{margin:6px 0}
+
+/* ---------- Platforms ---------- */
+.plat-row{
+  display:flex;align-items:center;gap:15px;padding:15px 6px;min-height:76px;
+  border-bottom:1px solid rgba(255,255,255,.08);border-radius:13px;transition:background .2s,opacity .2s;
+}
+.plat-row:last-of-type{border-bottom:none}
+.plat-row:hover{background:rgba(255,255,255,.04)}
+.plat-row.off{opacity:.55}
+.plat-icon{
+  width:50px;height:50px;border-radius:15px;flex:none;display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:16px;color:#fff;box-shadow:0 10px 22px rgba(0,0,0,.4);
+}
+.plat-name{flex:1;font-weight:900;font-size:16px;min-width:0}
+.plat-state{font-size:13px;margin-top:2px;font-weight:800}
+
+/* ---------- API copy rows ---------- */
+.copy-row{display:flex;gap:10px;align-items:stretch}
+.copy-row code{
+  flex:1;min-width:0;background:rgba(0,0,0,.38);border:1px solid var(--border);border-radius:13px;
+  padding:14px;font-size:13px;word-break:break-all;line-height:1.55;color:#a5f3fc;
+  display:flex;align-items:center;
+}
+.copy-btn{
+  flex:none;min-height:52px;border-radius:99px;padding:0 22px;cursor:pointer;position:relative;overflow:hidden;
+  font:inherit;font-weight:900;font-size:14px;color:#a5f3fc;
+  background:linear-gradient(135deg,rgba(6,182,212,.3),rgba(124,58,237,.3));
+  border:1.5px solid rgba(103,232,249,.5);transition:all .2s;
+}
+.copy-btn:hover{background:linear-gradient(135deg,rgba(6,182,212,.48),rgba(124,58,237,.48))}
+.copy-btn:active{transform:scale(.92)}
+.copy-btn.copied{background:linear-gradient(90deg,#059669,#34d399);color:#fff;border-color:transparent}
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:104px;transform:translate(-50%,18px);z-index:60;
+  background:#171034;border:1.5px solid rgba(255,255,255,.26);color:#fff;
+  font-weight:800;font-size:14.5px;padding:14px 24px;border-radius:99px;
+  box-shadow:0 16px 38px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:all .3s;
+  max-width:92vw;text-align:center;line-height:1.5;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{border-color:rgba(248,113,113,.8)}
+
+/* ---------- Bottom nav (sirf mobile) ---------- */
+.bottom-nav{display:none}
+
+/* Ripple */
+.ripple-host{position:relative;overflow:hidden}
+.ripple{
+  position:absolute;border-radius:50%;pointer-events:none;
+  background:rgba(255,255,255,.35);transform:scale(0);
+  animation:rippleGo .55s ease-out forwards;
+}
+@keyframes rippleGo{to{transform:scale(4);opacity:0}}
+
+/* ============================================================
+   DESKTOP ≥1024px: sidebar + chaudi multi-column grid
+   ============================================================ */
+@media (min-width:1024px){
+  .sidebar{display:flex;width:264px}
+  .bottom-nav{display:none}
+  .main{margin-left:264px;padding:26px 34px 48px}
+  .stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dash-cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .hero{grid-template-columns:minmax(0,1fr) 230px}
+}
+
+/* ============================================================
+   TABLET 640–1023px: patli icon-rail + do column
+   ============================================================ */
+@media (min-width:640px) and (max-width:1023px){
+  .sidebar{width:92px;padding:20px 10px;align-items:center}
+  .brand{flex-direction:column;padding-bottom:18px}
+  .brand-text{display:none}
+  .side-nav{width:100%}
+  .nav-item{flex-direction:column;gap:5px;padding:10px 2px;font-size:11px;text-align:center;min-height:64px;justify-content:center}
+  .nav-item:hover{transform:none}
+  .side-foot{text-align:center}
+  .side-foot .live-dot-wrap{justify-content:center}
+  .side-foot #liveText,.updated,.side-ver{display:none}
+  .main{margin-left:92px;padding:24px 24px 44px}
+  .page-head h1{font-size:30px}
+  .hero{grid-template-columns:minmax(0,1fr) 190px;padding:26px}
+  .hero h2{font-size:34px}
+  .hero-ring{width:142px;height:142px}
+  .hero-ring-in{width:110px;height:110px}
+  .hero-ring-in b{font-size:31px}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dash-cols{grid-template-columns:1fr}
+}
+
+/* ============================================================
+   MOBILE <640px: bottom nav, ek column, bade tap target
+   ============================================================ */
+@media (max-width:639px){
+  body{font-size:15px}
+  .sidebar{display:none}
+  .main{margin-left:0;padding:16px 15px 118px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+  .top-brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .top-status{display:flex;align-items:center;gap:9px;flex:none}
+  .live-pill{
+    display:flex;align-items:center;gap:7px;background:var(--card2);border:1px solid var(--border);
+    border-radius:99px;padding:9px 14px;font-size:12.5px;font-weight:900;min-height:42px;
+  }
+  .icon-btn{
+    width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(103,232,249,.45);
+    color:var(--text);font-size:20px;cursor:pointer;flex:none;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,rgba(124,58,237,.42),rgba(6,182,212,.36));transition:transform .15s;
+  }
+  .icon-btn:active{transform:scale(.9)}
+  .icon-btn.spinning{animation:spin .8s linear infinite}
+  .page-head{margin-bottom:16px}
+  .page-head h1{font-size:27px}
+  .page-head p{font-size:14.5px}
+  .card{padding:19px 17px;border-radius:19px}
+  .hero{grid-template-columns:1fr;padding:24px 20px;text-align:left}
+  .hero h2{font-size:33px}
+  .hero-side{display:flex;align-items:center;gap:17px;text-align:left}
+  .hero-ring{width:116px;height:116px;flex:none;margin:0}
+  .hero-ring-in{width:90px;height:90px}
+  .hero-ring-in b{font-size:26px}
+  .hero-ring-in span{font-size:11px}
+  .hero-side-sub{margin-top:0}
+  .quick-actions{display:grid;grid-template-columns:1fr 1fr}
+  .qa-btn{width:100%;padding:13px 10px}
+  .stat-grid{grid-template-columns:1fr 1fr;gap:12px}
+  .stat-card{padding:16px 14px}
+  .stat-big{font-size:23px}
+  .stat-icon{width:46px;height:46px;font-size:23px;border-radius:14px}
+  .dash-cols{grid-template-columns:1fr;gap:0}
+  .form-grid{grid-template-columns:1fr;gap:0}
+  .live-upd-grid{grid-template-columns:1fr}
+  .preview-phone{max-width:none}
+  .copy-row{flex-direction:column}
+  .copy-btn{min-height:52px;width:100%}
+  .file-drop{padding:15px 13px;gap:12px}
+  .file-btn{padding:11px 15px}
+  .control-state{max-width:38%}
+  .bottom-nav{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:rgba(13,10,31,.94);backdrop-filter:blur(18px);
+    border-top:1px solid var(--border);
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    overflow-x:auto;scrollbar-width:none;
+  }
+  .bottom-nav::-webkit-scrollbar{display:none}
+  .bn-item{
+    flex:1 0 auto;min-width:66px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    padding:7px 4px;border-radius:14px;color:var(--muted);text-decoration:none;
+    font-size:11px;font-weight:900;transition:all .22s;position:relative;overflow:hidden;
+  }
+  .bn-item .ni{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:42px;height:31px;border-radius:10px;font-size:18px;transition:all .25s;
+  }
+  .bn-item.on{color:#fff;background:linear-gradient(180deg,rgba(236,72,153,.34),rgba(124,58,237,.2))}
+  .bn-item.on .ni{background:rgba(255,255,255,.22);transform:translateY(-2px) scale(1.08)}
+  .bn-item:active{transform:scale(.93)}
+  .toast{bottom:112px}
+}
+@media (max-width:380px){
+  .stat-grid{grid-template-columns:1fr}
+  .quick-actions{grid-template-columns:1fr}
+  .hero h2{font-size:29px}
+}
+
+/* ============================================================
+   EXPANDED: custom SVG icons, sub-card, Bada Ad, Stats, tool
+   ============================================================ */
+.ic{display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:-3px}
+.svg-ic{width:21px;height:21px;display:block}
+.h-ic{margin-right:9px;color:#f0abfc}
+.h-ic .svg-ic{width:24px;height:24px}
+.card-head h3{display:flex;align-items:center}
+.note-card h3{display:flex;align-items:center}
+.qa-btn{display:inline-flex;align-items:center;gap:9px;justify-content:center}
+.qa-btn .svg-ic{width:20px;height:20px}
+.hero-chip{display:inline-flex;align-items:center;gap:7px}
+.hero-chip .svg-ic{width:16px;height:16px}
+.save-btn{display:flex;align-items:center;justify-content:center;gap:10px}
+.save-btn .svg-ic{width:22px;height:22px}
+.copy-btn{display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.copy-btn .svg-ic{width:17px;height:17px}
+.icon-btn{display:flex;align-items:center;justify-content:center}
+.icon-btn .svg-ic{width:22px;height:22px}
+.nav-item .ni .svg-ic,.bn-item .ni .svg-ic{width:21px;height:21px}
+.stat-icon .svg-ic{width:28px;height:28px;color:#fff}
+.control-icon .svg-ic{width:24px;height:24px;color:#fff}
+.file-icon .svg-ic{width:36px;height:36px;color:#f0abfc}
+.pu-icon .svg-ic{width:38px;height:38px;color:#fff}
+.preview-maint-icon .svg-ic{width:56px;height:56px;color:#facc15;margin:0 auto}
+.li-ic{display:inline-flex;vertical-align:-3px;margin-right:8px;color:#a5f3fc}
+.li-ic .svg-ic{width:17px;height:17px}
+.li-ic.bad-ic{color:var(--red)} .li-ic.ok-ic{color:var(--green)}
+.legacy-card summary .h-ic{color:#f0abfc}
+.side-refresh{
+  margin-top:14px;width:100%;min-height:48px;border-radius:13px;cursor:pointer;position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  font:inherit;font-weight:900;font-size:13.5px;color:var(--text);
+  background:linear-gradient(135deg,rgba(124,58,237,.42),rgba(6,182,212,.32));
+  border:1.5px solid rgba(103,232,249,.45);transition:transform .15s,background .2s;
+}
+.side-refresh:hover{background:linear-gradient(135deg,rgba(124,58,237,.6),rgba(6,182,212,.48))}
+.side-refresh:active{transform:scale(.96)}
+.side-refresh.spinning .svg-ic{animation:spin .8s linear infinite}
+select{
+  width:100%;background:rgba(0,0,0,.36);border:1.5px solid var(--border);border-radius:14px;
+  color:var(--text);font:inherit;font-size:16px;padding:14px 15px;outline:none;min-height:52px;cursor:pointer;
+}
+select:focus{border-color:var(--magenta);box-shadow:0 0 0 4px rgba(236,72,153,.18)}
+select option{background:#171034;color:#fff}
+.sub-card{
+  margin-top:22px;padding:20px;border-radius:17px;
+  background:linear-gradient(150deg,rgba(124,58,237,.16),rgba(6,182,212,.08));
+  border:1px solid rgba(167,139,250,.4);
+}
+.sub-head{display:flex;gap:12px;align-items:flex-start}
+.sub-head .h-ic{margin-top:1px}
+.sub-head b{font-size:16.5px;display:block}
+.sub-head p{margin:4px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6}
+.small-drop{min-height:68px;padding:13px 15px}
+.small-drop .file-icon .svg-ic{width:30px;height:30px}
+.tool-btn{
+  margin-top:18px;min-height:56px;padding:14px 24px;border:none;cursor:pointer;border-radius:15px;
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden;
+  background:linear-gradient(90deg,#0891b2,#7c3aed);color:#fff;font:inherit;font-weight:900;font-size:16px;
+  box-shadow:0 12px 26px rgba(6,182,212,.4),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .15s,opacity .2s;
+}
+.tool-btn::before{content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);transform:skewX(-20deg);transition:left .55s ease}
+.tool-btn:hover::before{left:130%}
+.tool-btn:active{transform:scale(.96)}
+.tool-btn:disabled{opacity:.55;cursor:wait}
+.tool-btn.alt{background:linear-gradient(90deg,#059669,#0891b2);box-shadow:0 12px 26px rgba(52,211,153,.35)}
+.tool-btn.small{margin-top:0;min-height:50px;padding:11px 18px;font-size:14.5px;flex:none}
+.tool-btn .svg-ic{width:21px;height:21px}
+.tool-actions{display:flex;flex-wrap:wrap;gap:12px}
+.tool-actions .tool-btn{flex:1 1 220px}
+/* Bada Ad preview */
+.cad-preview{padding:16px}
+.cad-dl-btn{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  background:var(--grad);color:#fff;font-weight:900;font-size:16px;
+  padding:15px;border-radius:14px;box-shadow:0 12px 26px rgba(236,72,153,.4);margin-bottom:14px;
+}
+.cad-dl-btn .svg-ic{width:21px;height:21px}
+.cad-media-box{border-radius:14px;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid var(--border)}
+.cad-media{display:block;width:100%;max-height:340px;object-fit:contain;background:#000}
+video.cad-media{max-height:340px}
+.cad-empty{padding:34px 20px;text-align:center;color:var(--muted);font-size:14px;line-height:1.65}
+.cad-link-note{margin-top:12px;font-size:13.5px;color:var(--muted);line-height:1.6;word-break:break-word}
+/* Stats bars */
+.stats-grid{margin-top:16px}
+.stat-card.no-go{cursor:default}
+.stat-card.no-go::after{display:none}
+.bar-row{display:flex;align-items:center;gap:12px;padding:9px 0}
+.bar-name{flex:0 0 92px;font-weight:900;font-size:14px;word-break:break-word}
+.bar-track{flex:1;height:20px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid var(--border);overflow:hidden;min-width:0}
+.bar-fill{display:block;height:100%;border-radius:99px;min-width:0;transition:width .7s cubic-bezier(.22,1,.36,1);box-shadow:0 0 12px rgba(236,72,153,.35)}
+.bar-num{flex:0 0 64px;text-align:right;font-weight:900;font-size:15px}
+/* Desktop: 9 stat card, 3 column; stats page 4 column */
+@media (min-width:1024px){
+  .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .side-nav{gap:4px}
+  .nav-item{min-height:48px;padding:8px 12px}
+}
+@media (min-width:640px) and (max-width:1023px){
+  .side-refresh{padding:0;min-height:48px}
+  .side-refresh{font-size:0;gap:0}
+  .side-refresh .svg-ic{width:22px;height:22px}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bar-name{flex-basis:80px}
+}
+@media (max-width:639px){
+  .sub-card{padding:16px 14px}
+  .tool-btn{width:100%}
+  .tool-btn.small{width:auto}
+  .tool-actions{flex-direction:column}
+  .bar-name{flex-basis:72px;font-size:13px}
+  .bar-num{flex-basis:52px}
+  .bn-item{min-width:62px;font-size:10.5px}
+  .qa-btn .svg-ic{width:18px;height:18px}
+  .card-head{flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+</style>
+</head>
+<body>
+<div class="bg-glow g1"></div><div class="bg-glow g2"></div><div class="bg-glow g3"></div>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">K</div>
+    <div class="brand-text">
+      <div class="brand-name">KwaSnap</div>
+      <div class="brand-sub">ADMIN PANEL</div>
+    </div>
+  </div>
+  <nav class="side-nav" id="sideNav"></nav>
+  <div class="side-foot">
+    <div class="live-dot-wrap"><span class="live-dot" id="liveDot"></span><span id="liveText">Connect ho raha hai…</span></div>
+    <div class="updated" id="updatedText">Last updated: —</div>
+    <div class="side-ver" id="sideVer">Live update: —</div>
+    <button class="side-refresh" id="refreshBtnSide"><span class="ic" data-icon="refresh"></span>Taaza haal load karo</button>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="top-brand">
+      <div class="brand-logo small">K</div>
+      <div>
+        <div class="brand-name small">KwaSnap Admin</div>
+        <div class="brand-sub">CONTROL PANEL</div>
+      </div>
+    </div>
+    <div class="top-status">
+      <span class="live-pill" id="livePill"><span class="live-dot" id="liveDot2"></span><span id="liveText2">…</span></span>
+      <button class="icon-btn" id="refreshBtn" title="Dobara load karo" aria-label="Dobara load karo"><span class="ic" data-icon="refresh"></span></button>
+    </div>
+  </header>
+
+  <div class="page-head">
+    <h1 id="pageTitle">Dashboard</h1>
+    <p id="pageDesc">Poore app ka haal ek nazar me</p>
+  </div>
+
+  <!-- 1. DASHBOARD -->
+  <section class="page" id="page-dashboard">
+    <div class="hero">
+      <div class="hero-main">
+        <div class="hero-badge"><span class="live-dot" id="heroDot"></span><span id="heroLive">Server se jud raha hai…</span></div>
+        <h2>KwaSnap Admin</h2>
+        <p>Poora app yahin se control karo — update bhejo, announcement lagao, platform band/chalu karo. Jo yahan Live karoge, app khulte hi wahi lag jayega. Naya APK bhejne ki zaroorat nahi.</p>
+        <div class="hero-meta">
+          <span class="hero-chip" id="heroUpdated"></span>
+          <span class="hero-chip" id="heroVersion"></span>
+          <span class="hero-chip" id="heroMaint"></span>
+        </div>
+        <div class="quick-actions">
+          <button class="qa-btn qa-primary" data-go="update"><span class="ic" data-icon="update"></span>Naya update bhejo</button>
+          <button class="qa-btn" data-go="announcement"><span class="ic" data-icon="announcement"></span>Announcement</button>
+          <button class="qa-btn" data-go="maintenance"><span class="ic" data-icon="maintenance"></span>Maintenance</button>
+          <button class="qa-btn" data-go="platforms"><span class="ic" data-icon="platforms"></span>Platforms</button>
+          <button class="qa-btn" data-go="badaad"><span class="ic" data-icon="badaad"></span>Bada Ad</button>
+          <button class="qa-btn" data-go="stats"><span class="ic" data-icon="stats"></span>Stats</button>
+        </div>
+      </div>
+      <div class="hero-side">
+        <div class="hero-ring" id="heroRing"><div class="hero-ring-in"><b id="heroPlatNum">–/6</b><span>Platforms ON</span></div></div>
+        <div class="hero-side-sub" id="heroPlatSub">Haal load ho raha hai…</div>
+      </div>
+    </div>
+
+    <div class="stat-grid" id="statGrid"></div>
+
+    <div class="dash-cols">
+      <div class="card">
+        <div class="card-head"><div><h3><span class="ic h-ic" data-icon="controls"></span>Saare controls ka haal</h3><p>Kisi par bhi dabao, wahi page khul jayega</p></div></div>
+        <div id="controlList"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3><span class="ic h-ic" data-icon="clock"></span>Haal ki activity</h3><p>Server par abhi kya live hai</p></div></div>
+        <div id="activityList"></div>
+        <div class="config-summary" id="configSummary"></div>
+      </div>
+    </div>
+
+    <div class="card note-card">
+      <h3><span class="ic h-ic" data-icon="bulb"></span>Kaise kaam karta hai?</h3>
+      <p>Menu se koi bhi page kholo, setting badlo aur <b>Save / Live karo</b> dabao.
+      Setting seedha server par chali jayegi aur KwaSnap app khulte hi nayi setting padh lega.
+      <b>Update</b> page se naya APK bhi seedha yahin se bhej sakte ho — user ko app ke andar update ka popup milega.</p>
+    </div>
+  </section>
+
+  <!-- 2. UPDATE (naya) -->
+  <section class="page" id="page-update">
+    <div class="card live-update-card">
+      <div class="card-head">
+        <div><h3><span class="ic h-ic" data-icon="update"></span>Abhi live update</h3><p>User ko app me yahi update dikh raha hai</p></div>
+        <span class="state-pill" id="liveUpdPill">—</span>
+      </div>
+      <div class="live-upd-grid" id="liveUpdGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h3><span class="ic h-ic" data-icon="rocket"></span>Naya update bhejo</h3><p>APK choose karo, upload hoga, phir Live kar do — bas</p></div>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label class="field-label" for="newVerName">Version naam</label>
+          <input type="text" id="newVerName" placeholder="Jaise: 4.18" autocomplete="off">
+        </div>
+        <div>
+          <label class="field-label" for="newVerCode">Version code</label>
+          <input type="number" id="newVerCode" min="0" step="1" placeholder="Jaise: 65">
+        </div>
+      </div>
+      <p class="hint">Version code har naye version ka number hota hai — <b>4.17 ka code 64</b> hai, to naya update isse <b>bada</b> rakho (jaise 4.18 = 65). Code purane se bada hoga tabhi user ko update dikhega.</p>
+
+      <label class="field-label">APK file choose karo (seedha upload hoga)</label>
+      <label class="file-drop" id="fileDrop">
+        <input type="file" id="apkFile" accept=".apk,application/vnd.android.package-archive">
+        <span class="file-icon"><span class="ic" data-icon="package"></span></span>
+        <span class="file-text"><b id="fileName">APK file choose karo</b><small id="fileSub">Phone/computer se .apk chuno — 50 MB tak</small></span>
+        <span class="file-btn">Choose</span>
+      </label>
+      <div class="upload-wrap" id="uploadWrap" hidden>
+        <div class="upload-bar"><div class="upload-fill" id="uploadFill"></div></div>
+        <div class="upload-text" id="uploadText">Upload ho raha hai… 0%</div>
+      </div>
+      <p class="hint" id="uploadMsg"></p>
+
+      <label class="field-label" for="newApkUrl">APK ka link (upload ke baad khud bhar jayega)</label>
+      <input type="url" id="newApkUrl" placeholder="https://…/KwaSnap-4.18.apk">
+      <p class="hint">Upload na ho paaye to APK kahin aur rakh kar uska seedha link yahan haath se daal do — update phir bhi Live ho jayega.</p>
+      <label class="field-label" for="newApkSize">APK size (bytes — file choose karne par khud bharta hai)</label>
+      <input type="number" id="newApkSize" min="0" step="1" placeholder="0">
+      <p class="hint">App isi size se user ko batayega ki download kitna bada hai. Link haath se daala ho to size bhi haath se likh do, ya 0 chhod do.</p>
+
+
+      <div class="sub-card" id="patchCard">
+        <div class="sub-head"><span class="ic h-ic" data-icon="patch"></span><div><b>Patch file (chhota update — sirf badla hissa)</b>
+        <p>Patch sirf <b>base version</b> wale user ko jayega — unhe poora APK nahi, sirf chhoti patch file download hogi. Baaki sab ko poora APK milega. Patch na bhejna ho to ye hissa khaali chhod do.</p></div></div>
+        <label class="field-label">Patch file choose karo (.kwp — upload hogi)</label>
+        <label class="file-drop small-drop" id="patchDrop">
+          <input type="file" id="patchFile" accept=".kwp,application/octet-stream">
+          <span class="file-icon"><span class="ic" data-icon="patch"></span></span>
+          <span class="file-text"><b id="patchFileName">Patch file choose karo</b><small id="patchFileSub">Neeche wale tool se banao, phir yahan choose karo</small></span>
+          <span class="file-btn">Choose</span>
+        </label>
+        <div class="upload-wrap" id="patchUploadWrap" hidden>
+          <div class="upload-bar"><div class="upload-fill" id="patchUploadFill"></div></div>
+          <div class="upload-text" id="patchUploadText">Upload ho raha hai… 0%</div>
+        </div>
+        <p class="hint" id="patchUploadMsg"></p>
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="patchBaseCode">Base version code (kis version par patch lagega)</label>
+            <input type="number" id="patchBaseCode" min="0" step="1" placeholder="Jaise: 64">
+          </div>
+          <div>
+            <label class="field-label" for="patchSize">Patch size (bytes — file se khud bharta hai)</label>
+            <input type="number" id="patchSize" min="0" step="1" placeholder="0">
+          </div>
+        </div>
+        <label class="field-label" for="patchUrl">Patch ka link (upload ke baad khud bhar jayega)</label>
+        <input type="url" id="patchUrl" placeholder="https://…/KwaSnap-4.18.kwp">
+        <p class="hint" id="patchSummary">Patch khaali rakho to sab ko poora APK jayega.</p>
+      </div>
+
+      <div class="sub-card" id="patchToolCard">
+        <div class="sub-head"><span class="ic h-ic" data-icon="tool"></span><div><b>Patch banane ka tool (yahin browser me)</b>
+        <p>Purana APK (base) aur naya APK choose karo — patch file yahin banegi. Phir use download karke upar choose karo, ya seedha yahin se upload kar do.</p></div></div>
+        <div class="form-grid">
+          <div>
+            <label class="field-label">1. Purana APK (base version)</label>
+            <label class="file-drop small-drop"><input type="file" id="patchOldFile" accept=".apk,application/vnd.android.package-archive">
+              <span class="file-icon"><span class="ic" data-icon="package"></span></span>
+              <span class="file-text"><b id="patchOldName">Purana APK choose karo</b><small id="patchOldSub">Jo version user ke phone me hai</small></span></label>
+          </div>
+          <div>
+            <label class="field-label">2. Naya APK</label>
+            <label class="file-drop small-drop"><input type="file" id="patchNewFile" accept=".apk,application/vnd.android.package-archive">
+              <span class="file-icon"><span class="ic" data-icon="rocket"></span></span>
+              <span class="file-text"><b id="patchNewName">Naya APK choose karo</b><small id="patchNewSub">Jo version bhejna hai</small></span></label>
+          </div>
+        </div>
+        <button class="tool-btn" id="makePatchBtn" type="button"><span class="ic" data-icon="patch"></span>Patch banao</button>
+        <div class="upload-wrap" id="patchToolWrap" hidden>
+          <div class="upload-bar"><div class="upload-fill" id="patchToolFill"></div></div>
+          <div class="upload-text" id="patchToolText"></div>
+        </div>
+        <p class="hint" id="patchToolMsg"></p>
+        <div class="tool-actions" id="patchToolActions" hidden>
+          <button class="tool-btn alt" id="downloadPatchBtn" type="button"><span class="ic" data-icon="download"></span>Patch download karo</button>
+          <button class="tool-btn alt" id="uploadMadePatchBtn" type="button"><span class="ic" data-icon="upload"></span>Yahi patch seedha upload karo</button>
+        </div>
+        <p class="hint">Bade APK par patch banne me kuch second lag sakte hain — page band mat karo. Patch tabhi chhota banta hai jab purana aur naya APK zyada-tar ek jaisa ho.</p>
+      </div>
+
+      <label class="field-label" for="newChangelog">Kya naya hai? (changelog — user ko popup me dikhega)</label>
+      <textarea id="newChangelog" rows="4" placeholder="Jaise:&#10;• Download aur tez ho gaya&#10;• Naya design&#10;• Chhoti galtiyaan theek ki"></textarea>
+
+      <div class="toggle-row">
+        <div class="toggle-text"><b>Force update</b><span>ON = update kiye bina app aage nahi badhega. OFF = user baad me bhi kar sakta hai.</span></div>
+        <label class="switch"><input type="checkbox" id="newForce"><span></span></label>
+      </div>
+
+      <label class="field-label">App me popup aisa dikhega (preview)</label>
+      <div class="preview-phone">
+        <div class="preview-update">
+          <div class="pu-icon"><span class="ic" data-icon="update"></span></div>
+          <div class="pu-title" id="puTitle">Naya update aa gaya!</div>
+          <div class="pu-ver" id="puVer">Version —</div>
+          <div class="pu-log" id="puLog">Kya naya hai, yahan dikhega.</div>
+          <div class="pu-btns"><span class="pu-btn main">Abhi update karo</span><span class="pu-btn ghost" id="puLater">Baad me</span></div>
+        </div>
+      </div>
+
+      <button class="save-btn big" id="publishUpdateBtn"><span class="ic" data-icon="rocket"></span>Update bhejo / Live karo</button>
+      <p class="hint">Live karte hi purane version walon ko app khulte hi update ka popup milega. Force ON rakha to purane app (jo naya update system nahi samajhte) ke liye purana force-update bhi saath me set ho jayega.</p>
+    </div>
+
+    <details class="card legacy-card">
+      <summary><span class="ic h-ic" data-icon="gear"></span>Purana Force Update (peeche-compatible setting)</summary>
+      <p class="hint">Ye purani setting hai jo purane app versions padhte hain. Aam taur par ise chhedne ki zaroorat nahi — upar Force ON karke update Live karne se ye khud set ho jati hai. <b>0</b> rakho to purane walon ko popup nahi dikhega.</p>
+      <label class="field-label" for="updMinVersion">Minimum version code</label>
+      <input type="number" id="updMinVersion" min="0" step="1" placeholder="0">
+      <label class="field-label" for="updUrl">Update link</label>
+      <input type="url" id="updUrl" placeholder="https://kwasnap.blogspot.com">
+      <label class="field-label" for="updText">Popup me dikhne wala sandesh</label>
+      <textarea id="updText" rows="3" placeholder="KwaSnap ka naya version aa gaya hai. Aage badhne ke liye update karo."></textarea>
+      <button class="save-btn" data-save="force_update"><span class="ic" data-icon="check"></span>Save / Live karo</button>
+    </details>
+  </section>
+
+  <!-- 3. ANNOUNCEMENT -->
+  <section class="page" id="page-announcement">
+    <div class="card">
+      <div class="card-head">
+        <div><h3><span class="ic h-ic" data-icon="announcement"></span>Announcement</h3><p>Home screen par upar sandesh patti dikhegi</p></div>
+        <label class="switch"><input type="checkbox" id="annEnabled"><span></span></label>
+      </div>
+      <div class="state-line" id="annStateLine"></div>
+      <label class="field-label" for="annText">Sandesh likho</label>
+      <textarea id="annText" rows="3" placeholder="Jaise: Naya version aa gaya hai, update kar lo!"></textarea>
+      <label class="field-label">App me aisa dikhega (preview)</label>
+      <div class="preview-phone">
+        <div class="preview-bar" id="annPreview"><span id="annPreviewText">Tumhara sandesh yahan dikhega</span><span class="preview-x">✕</span></div>
+        <div class="preview-body">KwaSnap Home<br><small>Download • Saved • Settings</small></div>
+      </div>
+      <p class="hint">User X dabakar patti band kar sakta hai. Wahi sandesh use dobara nahi dikhega — naya sandesh likhoge to phir dikhega.</p>
+      <button class="save-btn" data-save="announcement"><span class="ic" data-icon="check"></span>Save / Live karo</button>
+    </div>
+  </section>
+
+  <!-- 4. MAINTENANCE -->
+  <section class="page" id="page-maintenance">
+    <div class="card">
+      <div class="card-head">
+        <div><h3><span class="ic h-ic" data-icon="maintenance"></span>Maintenance Mode</h3><p>Download band ho jayega, Saved video chalti rahegi</p></div>
+        <label class="switch switch-warn"><input type="checkbox" id="maintEnabled"><span></span></label>
+      </div>
+      <div class="state-line" id="maintStateLine"></div>
+      <div class="warn-box">
+        <b>ON karne se kya hoga?</b>
+        <ul>
+          <li><span class="li-ic bad-ic" data-icon="cross"></span>Naya <b>download band</b> ho jayega — user ko neeche wala bada sandesh dikhega.</li>
+          <li><span class="li-ic ok-ic" data-icon="check"></span><b>Saved</b> video phir bhi chalegi, app band nahi hoga.</li>
+          <li><span class="li-ic" data-icon="refresh"></span>Kaam ho jaye to yahan se <b>OFF karke Save</b> kar dena — download turant wapas chalu.</li>
+        </ul>
+      </div>
+      <label class="field-label" for="maintText">User ko dikhne wala sandesh</label>
+      <textarea id="maintText" rows="3" placeholder="App ki marammat chal rahi hai. Thodi der baad try karo."></textarea>
+      <label class="field-label">App me aisa dikhega (preview)</label>
+      <div class="preview-phone">
+        <div class="preview-maint">
+          <div class="preview-maint-icon"><span class="ic" data-icon="maintenance"></span></div>
+          <div class="preview-maint-title">Thodi der ruko</div>
+          <div id="maintPreview">App ki marammat chal rahi hai. Thodi der baad try karo.</div>
+          <div class="preview-maint-note">Saved video ab bhi chalegi</div>
+        </div>
+      </div>
+      <p class="hint">Jab server ya koi platform band ho, tab ye on karke user ko saaf bata sakte ho.</p>
+      <button class="save-btn" data-save="maintenance"><span class="ic" data-icon="check"></span>Save / Live karo</button>
+    </div>
+  </section>
+
+  <!-- 5. PLATFORMS -->
+  <section class="page" id="page-platforms">
+    <div class="card">
+      <div class="card-head">
+        <div><h3><span class="ic h-ic" data-icon="platforms"></span>Platforms</h3><p>Jo band karoge, uska chip gayab aur download band</p></div>
+        <span class="state-pill" id="platPill">—</span>
+      </div>
+      <div id="platformRows"></div>
+      <p class="hint">Koi platform kaam na kare to use yahan se band kar do — user ko saaf sandesh dikhega ki ye abhi band hai. Theek ho jaye to wapas on kar dena.</p>
+      <button class="save-btn" data-save="platforms"><span class="ic" data-icon="check"></span>Save / Live karo</button>
+    </div>
+  </section>
+
+  <!-- 6. ADS -->
+  <section class="page" id="page-ads">
+    <div class="card">
+      <div class="card-head">
+        <div><h3><span class="ic h-ic" data-icon="ads"></span>Ads</h3><p>App me advertisement dikhana hai ya nahi</p></div>
+        <label class="switch"><input type="checkbox" id="adsEnabled"><span></span></label>
+      </div>
+      <div class="state-line" id="adsStateLine"></div>
+      <p class="hint">Ads <b>band</b> karne se app me koi advertisement nahi dikhega aur khaali jagah bhi nahi bachegi — layout khud sambhal jayega.
+      Dhyaan rahe: ads band matlab kamai bhi band. Khaas mauke par hi band karna, jaise koi kharab ad aa raha ho.</p>
+      <button class="save-btn" data-save="ads"><span class="ic" data-icon="check"></span>Save / Live karo</button>
+    </div>
+  </section>
+
+
+  <!-- BADA AD (custom ad) -->
+  <section class="page" id="page-badaad">
+    <div class="card">
+      <div class="card-head">
+        <div><h3><span class="ic h-ic" data-icon="badaad"></span>Bada Ad (apna ad)</h3><p>Download button ke neeche wala bada ad — apni image ya video lagao</p></div>
+        <label class="switch"><input type="checkbox" id="cadEnabled"><span></span></label>
+      </div>
+      <div class="state-line" id="cadStateLine"></div>
+      <p class="hint">Ye <b>ON</b> ho to bade ad ki jagah tumhari image/video chalegi. <b>Band</b> ho to purana (aam) ad hi chalega — kuch nahi bigdega.</p>
+
+      <label class="field-label">Image ya video file choose karo (seedha upload hogi)</label>
+      <label class="file-drop" id="cadDrop">
+        <input type="file" id="cadFile" accept="image/*,video/*">
+        <span class="file-icon"><span class="ic" data-icon="media"></span></span>
+        <span class="file-text"><b id="cadFileName">Image / video choose karo</b><small id="cadFileSub">Photo (jpg/png/webp) ya video (mp4/webm) — 50 MB tak</small></span>
+        <span class="file-btn">Choose</span>
+      </label>
+      <div class="upload-wrap" id="cadUploadWrap" hidden>
+        <div class="upload-bar"><div class="upload-fill" id="cadUploadFill"></div></div>
+        <div class="upload-text" id="cadUploadText">Upload ho raha hai… 0%</div>
+      </div>
+      <p class="hint" id="cadUploadMsg"></p>
+
+      <label class="field-label" for="cadMediaUrl">Media ka link (upload ke baad khud bhar jayega)</label>
+      <input type="url" id="cadMediaUrl" placeholder="https://…/mera-ad.jpg">
+      <label class="field-label" for="cadType">Media type</label>
+      <select id="cadType">
+        <option value="image">Image (photo)</option>
+        <option value="video">Video</option>
+      </select>
+      <p class="hint">File choose karne par type khud pehchan liya jata hai. Link haath se daalo to type yahan se sahi chun lo.</p>
+
+      <label class="field-label">Preview — app me bada ad aisa dikhega</label>
+      <div class="preview-phone cad-preview">
+        <div class="cad-dl-btn"><span class="ic" data-icon="download"></span>Download</div>
+        <div class="cad-media-box" id="cadPreviewBox">
+          <div class="cad-empty" id="cadPreviewEmpty">Abhi koi media nahi hai — file choose karo ya link daalo, preview yahan dikhega.</div>
+        </div>
+        <div class="cad-link-note" id="cadLinkNote"></div>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-text"><b>Ad par dabane se link khule</b><span>ON = user ad par dabaye to neeche wala link khulega. OFF = ad sirf dikhega, dabane se kuch nahi hoga.</span></div>
+        <label class="switch"><input type="checkbox" id="cadLinkEnabled"><span></span></label>
+      </div>
+      <label class="field-label" for="cadLinkUrl">Link (ad dabane par khulega)</label>
+      <input type="url" id="cadLinkUrl" placeholder="https://…">
+      <button class="save-btn" data-save="customad"><span class="ic" data-icon="check"></span>Save / Live karo</button>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="page" id="page-stats">
+    <div class="card">
+      <div class="card-head">
+        <div><h3><span class="ic h-ic" data-icon="stats"></span>Stats — user aur download</h3><p>Kitne user aaye, kitne download hue</p></div>
+        <button class="tool-btn small" id="statsRefreshBtn" type="button"><span class="ic" data-icon="refresh"></span>Taaza ginati</button>
+      </div>
+      <p class="hint" id="statsMsg">Ginati load ho rahi hai…</p>
+      <div class="stat-grid stats-grid" id="statsGrid"></div>
+      <div class="sub-card">
+        <div class="sub-head"><span class="ic h-ic" data-icon="platforms"></span><div><b>Platform ke hisaab se download</b><p>Har platform se kul kitne download hue</p></div></div>
+        <div id="platformBars"></div>
+      </div>
+      <p class="hint" id="statsNote"></p>
+    </div>
+  </section>
+
+  <!-- 7. API -->
+  <section class="page" id="page-api">
+    <div class="card">
+      <div class="card-head">
+        <div><h3><span class="ic h-ic" data-icon="api"></span>API Detail</h3><p>App aur panel server se aise baat karte hain</p></div>
+      </div>
+      <label class="field-label">Server (Supabase Project URL)</label>
+      <div class="copy-row"><code id="apiBase"></code><button class="copy-btn" data-copy="apiBase"><span class="ic" data-icon="copy"></span>Copy</button></div>
+      <label class="field-label">Setting padhne ka API (app ye use karta hai)</label>
+      <div class="copy-row"><code id="apiRead"></code><button class="copy-btn" data-copy="apiRead"><span class="ic" data-icon="copy"></span>Copy</button></div>
+      <label class="field-label">Setting badalne ka API (panel ye use karta hai)</label>
+      <div class="copy-row"><code id="apiWrite"></code><button class="copy-btn" data-copy="apiWrite"><span class="ic" data-icon="copy"></span>Copy</button></div>
+      <label class="field-label">Update APK rakhne ki jagah (Storage bucket: releases)</label>
+      <div class="copy-row"><code id="apiBucket"></code><button class="copy-btn" data-copy="apiBucket"><span class="ic" data-icon="copy"></span>Copy</button></div>
+      <label class="field-label">Bada Ad media rakhne ki jagah (Storage bucket: media)</label>
+      <div class="copy-row"><code id="apiMedia"></code><button class="copy-btn" data-copy="apiMedia"><span class="ic" data-icon="copy"></span>Copy</button></div>
+      <label class="field-label">Stats padhne ka API (app_stats table)</label>
+      <div class="copy-row"><code id="apiStats"></code><button class="copy-btn" data-copy="apiStats"><span class="ic" data-icon="copy"></span>Copy</button></div>
+      <p class="hint">Setting badalna sirf is panel se hota hai, isliye Admin APK kisi ko mat bhejna — control usi ke andar hai.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav" id="bottomNav"></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* KwaSnap Admin Panel — bhara hua multi-page dashboard + Update bhejna.
+   Config Supabase se padho, RPC se save karo. User ko koi key nahi daalni.
+   Save par pehle live config taaza padhte hain, phir sirf badla hua hissa
+   jod kar poora config bhejte hain — koi hissa gayab nahi hota. */
+"use strict";
+
+const SUPABASE_URL = "https://xxyusyxpttiuzmavuwzg.supabase.co";
+const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4eXVzeXhwdHRpdXptYXZ1d3pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MjI1MDUsImV4cCI6MjExMzQ5ODUwNX0.grw8w7lrjJM2wEDecmDLD7wvjNdC1lywYgRc-8H-_d0";
+const ADMIN_TOKEN = "88a4c6db3eca873aee46f2614a3f524337aaf3b4660a93f62776fb4f5e2c7ca4";
+
+/* Custom SVG icons — ek hi style (24x24, gol kinare, 2px line), koi emoji nahi */
+const ICON_PATHS = {
+  dashboard:'<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/>',
+  update:'<path d="M12 19V6"/><path d="m6 11 6-6 6 6"/><path d="M5 21h14"/>',
+  announcement:'<path d="m4 11 13-6v13L4 13z"/><path d="M4 11v2"/><path d="M8 13.5V19a2 2 0 0 0 4 0v-4.2"/><path d="M20 9.5a3.5 3.5 0 0 1 0 5"/>',
+  maintenance:'<path d="M14.5 6.5a4.2 4.2 0 0 1 5.6-4L17.5 5l2.5 2.5 2.5-2.6a4.2 4.2 0 0 1-5.5 5.6L8 19.6a2 2 0 0 1-2.8-2.8z"/>',
+  platforms:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.5 5 2.5-5 2.5z"/>',
+  ads:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v10"/><path d="M15 9.2c-.6-1-1.7-1.4-3-1.4-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4 0 1.3-1.3 2.2-3 2.2-1.3 0-2.4-.5-3-1.4"/>',
+  api:'<path d="M9 3v6M15 3v6"/><path d="M6 9h12v3a6 6 0 0 1-12 0z"/><path d="M12 18v3"/>',
+  badaad:'<rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4.5 18 5-5 3.5 3.5L17 12l2.5 2.5"/>',
+  stats:'<path d="M4 20h16"/><path d="M7 20v-6M12 20V6M17 20v-9"/>',
+  refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3.5V8h-4.5"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  controls:'<path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="17" r="2.2"/>',
+  bulb:'<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.6.5-1 1.2-1.1 2.2h-5c-.1-1-.5-1.7-1.1-2.2A6 6 0 0 1 12 3z"/>',
+  rocket:'<path d="M12 15c5-3.5 7-8.5 7-12-3.5 0-8.5 2-12 7l-3.5.5L5 12l-1.5 1.5L7 15l1.5 3.5L10 15z"/><circle cx="14.5" cy="9.5" r="1.8"/><path d="M5 19c-1 1-1.5 2-1.5 2s1-.5 2-1.5"/>',
+  package:'<path d="M12 3 4.5 7v10L12 21l7.5-4V7z"/><path d="M4.5 7 12 11l7.5-4"/><path d="M12 11v10"/>',
+  patch:'<path d="M8 4h8l4 4v12H8z"/><path d="M16 4v4h4"/><path d="M8 4v16"/><path d="m11 15 2-2 2 2-2 2z"/>',
+  tool:'<path d="M14.5 6.5a4.2 4.2 0 0 1 5.6-4L17.5 5l2.5 2.5 2.5-2.6a4.2 4.2 0 0 1-5.5 5.6L8 19.6a2 2 0 0 1-2.8-2.8z"/>',
+  download:'<path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/>',
+  upload:'<path d="M12 15V4"/><path d="m6.5 9.5 5.5-5.5 5.5 5.5"/><path d="M4.5 20h15"/>',
+  media:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.5 5 2.5-5 2.5z"/>',
+  check:'<path d="m4.5 12.5 5 5 10-11"/>',
+  cross:'<path d="m6 6 12 12M18 6 6 18"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>',
+  users:'<circle cx="9" cy="8.5" r="3.5"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.6a3.5 3.5 0 0 1 0 5.9M17.8 15.4c1.6.7 2.5 2.2 2.8 4.6"/>',
+  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+  server:'<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/>'
+};
+function icon(name, cls) {
+  return '<svg class="svg-ic ' + (cls || "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON_PATHS[name] || "") + "</svg>";
+}
+function paintIcons(root) {
+  (root || document).querySelectorAll("[data-icon]").forEach(el => {
+    if (!el.dataset.painted) { el.innerHTML = icon(el.dataset.icon); el.dataset.painted = "1"; }
+  });
+}
+
+const PAGES = [
+  { id: "dashboard",    icon: "dashboard",    name: "Dashboard",    desc: "Poore app ka haal ek nazar me" },
+  { id: "update",       icon: "update",       name: "Update",       desc: "Naya version seedha yahin se bhejo" },
+  { id: "badaad",       icon: "badaad",       name: "Bada Ad",      desc: "Download ke neeche apni image/video lagao" },
+  { id: "stats",        icon: "stats",        name: "Stats",        desc: "User aur download ki ginati" },
+  { id: "announcement", icon: "announcement", name: "Announcement", desc: "Home par sandesh patti" },
+  { id: "maintenance",  icon: "maintenance",  name: "Maintenance",  desc: "Download band karke sandesh dikhao" },
+  { id: "platforms",    icon: "platforms",    name: "Platforms",    desc: "Har platform alag se on/off" },
+  { id: "ads",          icon: "ads",          name: "Ads",          desc: "Advertisement on/off" },
+  { id: "api",          icon: "api",          name: "API",          desc: "Server aur API ki detail" }
+];
+
+const PLATFORMS = [
+  { key: "kwai",      name: "Kwai / Kuaishou", short: "Kw", color: "linear-gradient(135deg,#f59e0b,#dc2626)" },
+  { key: "tiktok",    name: "TikTok",          short: "♪",  color: "linear-gradient(135deg,#111827,#374151)" },
+  { key: "x",         name: "X (Twitter)",     short: "X",  color: "linear-gradient(135deg,#000,#1f2937)" },
+  { key: "rednote",   name: "RedNote",         short: "小", color: "linear-gradient(135deg,#ef4444,#991b1b)" },
+  { key: "instagram", name: "Instagram",       short: "◎",  color: "linear-gradient(45deg,#f59e0b,#ec4899,#7c3aed)" },
+  { key: "facebook",  name: "Facebook",        short: "f",  color: "linear-gradient(135deg,#2563eb,#1e40af)" }
+];
+
+const DEFAULT_CONFIG = {
+  ads_enabled: true,
+  announcement: { enabled: false, text: "" },
+  force_update: { message: "", min_version_code: 0, update_url: "https://kwasnap.blogspot.com" },
+  maintenance: { enabled: false, message: "" },
+  platforms: { facebook: true, instagram: true, kwai: true, rednote: true, tiktok: true, x: true },
+  update: { version_code: 0, version_name: "", apk_url: "", apk_size: 0, changelog: "", force: false,
+            patch_url: "", patch_size: 0, base_version_code: 0 },
+  custom_ad: { enabled: false, type: "image", media_url: "", link_url: "", link_enabled: false }
+};
+
+let liveConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+let liveUpdatedAt = null;
+let connected = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+/* Config ko surakshit banao: jo hissa live me hai waisa rakho (anjaan hisse bhi),
+   jo gayab hai usme default bharo — taaki save par koi hissa na ude. */
+function normalizeConfig(raw) {
+  const cfg = JSON.parse(JSON.stringify(raw || {}));
+  cfg.ads_enabled = cfg.ads_enabled !== false;
+  cfg.announcement = Object.assign({}, DEFAULT_CONFIG.announcement, cfg.announcement);
+  cfg.maintenance = Object.assign({}, DEFAULT_CONFIG.maintenance, cfg.maintenance);
+  cfg.force_update = Object.assign({}, DEFAULT_CONFIG.force_update, cfg.force_update);
+  cfg.platforms = Object.assign({}, DEFAULT_CONFIG.platforms, cfg.platforms);
+  cfg.update = Object.assign({}, DEFAULT_CONFIG.update, cfg.update);
+  cfg.custom_ad = Object.assign({}, DEFAULT_CONFIG.custom_ad, cfg.custom_ad);
+  if (cfg.custom_ad.type !== "video") cfg.custom_ad.type = "image";
+  return cfg;
+}
+
+/* ---------- Navigation (hash routing) ---------- */
+function buildNav() {
+  $("sideNav").innerHTML = PAGES.map(p =>
+    `<a class="nav-item" data-page="${p.id}" href="#/${p.id}"><span class="ni">${icon(p.icon)}</span><span>${p.name}</span></a>`
+  ).join("");
+  $("bottomNav").innerHTML = PAGES.map(p =>
+    `<a class="bn-item" data-page="${p.id}" href="#/${p.id}"><span class="ni">${icon(p.icon)}</span>${p.name}</a>`
+  ).join("");
+}
+
+function currentPage() {
+  const m = location.hash.match(/^#\/([a-z]+)/);
+  const id = m ? m[1] : "dashboard";
+  return PAGES.some(p => p.id === id) ? id : "dashboard";
+}
+
+function showPage() {
+  const id = currentPage();
+  const page = PAGES.find(p => p.id === id);
+  document.querySelectorAll(".page").forEach(el => el.classList.remove("on"));
+  const el = $("page-" + id);
+  if (el) { void el.offsetWidth; el.classList.add("on"); }
+  document.querySelectorAll("[data-page]").forEach(a =>
+    a.classList.toggle("on", a.dataset.page === id));
+  $("pageTitle").textContent = page.name;
+  $("pageDesc").textContent = page.desc;
+  document.title = "KwaSnap Admin — " + page.name;
+  window.scrollTo({ top: 0 });
+  const active = document.querySelector(".bn-item.on");
+  if (active && active.offsetParent) active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  if (id === "stats") loadStats(false);
+}
+
+window.addEventListener("hashchange", showPage);
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function toast(msg, bad) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.toggle("bad", !!bad);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3600);
+}
+
+/* ---------- Live status ---------- */
+function fmtTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d)) return "—";
+  return d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+function setLive(state, text) {
+  [["liveDot", "liveText"], ["liveDot2", "liveText2"]].forEach(([d, t]) => {
+    const dot = $(d), label = $(t);
+    if (dot) dot.className = "live-dot" + (state === "ok" ? " ok" : state === "bad" ? " bad" : "");
+    if (label) label.textContent = text;
+  });
+  const heroDot = $("heroDot");
+  if (heroDot) heroDot.className = "live-dot" + (state === "ok" ? " ok" : state === "bad" ? " bad" : "");
+  if ($("heroLive")) $("heroLive").textContent =
+    state === "ok" ? "LIVE — server se juda hai" :
+    state === "bad" ? "Server se nahi juda — internet check karo" : "Server se jud raha hai…";
+  if ($("updatedText")) $("updatedText").textContent = "Last updated: " + fmtTime(liveUpdatedAt);
+}
+
+/* ---------- Config load / save ---------- */
+async function fetchLiveConfig() {
+  const res = await fetch(
+    SUPABASE_URL + "/rest/v1/app_config?id=eq.1&select=config,updated_at",
+    { headers: { apikey: ANON_KEY, Authorization: "Bearer " + ANON_KEY } }
+  );
+  if (!res.ok) throw new Error("Server ne jawab nahi diya (" + res.status + ")");
+  const rows = await res.json();
+  if (!rows.length || !rows[0].config) throw new Error("Setting nahi mili");
+  return { config: normalizeConfig(rows[0].config), updatedAt: rows[0].updated_at };
+}
+
+async function loadConfig() {
+  setLive("", "Connect ho raha hai…");
+  try {
+    const live = await fetchLiveConfig();
+    liveConfig = live.config;
+    liveUpdatedAt = live.updatedAt;
+    connected = true;
+    fillForms();
+    renderAll();
+    setLive("ok", "LIVE — server se juda hai");
+  } catch (e) {
+    connected = false;
+    renderAll();
+    setLive("bad", "Server se nahi juda");
+    toast("Setting load nahi hui — internet check karke ⟳ dabao", true);
+  }
+}
+
+/* Sirf badla hua hissa form se lo; baaki taaza live config jaisa-ke-taisa. */
+function applySection(cfg, section) {
+  if (section === "announcement") {
+    cfg.announcement = Object.assign({}, cfg.announcement,
+      { enabled: $("annEnabled").checked, text: $("annText").value.trim() });
+  } else if (section === "maintenance") {
+    cfg.maintenance = Object.assign({}, cfg.maintenance,
+      { enabled: $("maintEnabled").checked, message: $("maintText").value.trim() });
+  } else if (section === "platforms") {
+    cfg.platforms = Object.assign({}, cfg.platforms);
+    PLATFORMS.forEach(p => { cfg.platforms[p.key] = $("plat-" + p.key).checked; });
+  } else if (section === "ads") {
+    cfg.ads_enabled = $("adsEnabled").checked;
+  } else if (section === "force_update") {
+    cfg.force_update = Object.assign({}, cfg.force_update, {
+      min_version_code: Math.max(0, parseInt($("updMinVersion").value, 10) || 0),
+      update_url: $("updUrl").value.trim(),
+      message: $("updText").value.trim()
+    });
+  } else if (section === "update") {
+    const code = Math.max(0, parseInt($("newVerCode").value, 10) || 0);
+    const name = $("newVerName").value.trim();
+    const url = $("newApkUrl").value.trim();
+    const log = $("newChangelog").value.trim();
+    const force = $("newForce").checked;
+    cfg.update = Object.assign({}, cfg.update, {
+      version_code: code, version_name: name, apk_url: url, changelog: log, force: force,
+      apk_size: Math.max(0, parseInt($("newApkSize").value, 10) || 0),
+      patch_url: $("patchUrl").value.trim(),
+      patch_size: Math.max(0, parseInt($("patchSize").value, 10) || 0),
+      base_version_code: Math.max(0, parseInt($("patchBaseCode").value, 10) || 0)
+    });
+    /* Force ON ho to purane app ke liye purana force_update bhi set kar do,
+       taaki jo naya update system nahi samajhte unhe bhi popup mile. */
+    if (force) {
+      cfg.force_update = Object.assign({}, cfg.force_update, {
+        min_version_code: code,
+        update_url: url,
+        message: log || ("KwaSnap " + name + " aa gaya hai. Aage badhne ke liye update karo.")
+      });
+    }
+  } else if (section === "customad") {
+    cfg.custom_ad = Object.assign({}, cfg.custom_ad, {
+      enabled: $("cadEnabled").checked,
+      type: $("cadType").value === "video" ? "video" : "image",
+      media_url: $("cadMediaUrl").value.trim(),
+      link_url: $("cadLinkUrl").value.trim(),
+      link_enabled: $("cadLinkEnabled").checked
+    });
+  }
+  return cfg;
+}
+
+let uploadingCount = 0;
+function setUploading(delta) {
+  uploadingCount = Math.max(0, uploadingCount + delta);
+  ["publishUpdateBtn"].forEach(id => { const b = $(id); if (b) b.disabled = uploadingCount > 0; });
+  document.querySelectorAll('[data-save="customad"]').forEach(b => { b.disabled = uploadingCount > 0; });
+}
+async function saveSection(section, btn) {
+  if (uploadingCount > 0) { toast("Upload chal raha hai — pehle use poora hone do, phir Live karo", true); return; }
+  if (section === "announcement" && $("annEnabled").checked && !$("annText").value.trim()) {
+    toast("Announcement ON hai par sandesh khaali hai — pehle sandesh likho", true); $("annText").focus(); return;
+  }
+  if (section === "maintenance" && $("maintEnabled").checked && !$("maintText").value.trim()) {
+    toast("Maintenance ON hai par sandesh khaali hai — user ko kya dikhega, wo likho", true); $("maintText").focus(); return;
+  }
+  if (section === "customad") {
+    const media = $("cadMediaUrl").value.trim(), link = $("cadLinkUrl").value.trim();
+    if ($("cadEnabled").checked && !media) { toast("Bada Ad ON hai par media nahi hai — file choose karo ya link daalo", true); $("cadMediaUrl").focus(); return; }
+    if (media && !/^https?:\/\//i.test(media)) { toast("Media link https:// se shuru hona chahiye", true); $("cadMediaUrl").focus(); return; }
+    if ($("cadLinkEnabled").checked && !link) { toast("Link ON hai par link khaali hai — link likho ya link band karo", true); $("cadLinkUrl").focus(); return; }
+    if (link && !/^https?:\/\//i.test(link)) { toast("Link https:// se shuru hona chahiye", true); $("cadLinkUrl").focus(); return; }
+  }
+  if (section === "update") {
+    const name = $("newVerName").value.trim();
+    const code = parseInt($("newVerCode").value, 10) || 0;
+    const url = $("newApkUrl").value.trim();
+    if (!name) { toast("Pehle version naam likho — jaise 4.18", true); $("newVerName").focus(); return; }
+    if (code <= 0) { toast("Version code likho — 4.17 ka 64 hai, naya isse bada rakho", true); $("newVerCode").focus(); return; }
+    if (!url) { toast("APK upload karo ya uska link daalo, phir Live karo", true); $("newApkUrl").focus(); return; }
+    if (!/^https?:\/\//i.test(url)) { toast("APK link https:// se shuru hona chahiye", true); $("newApkUrl").focus(); return; }
+    const liveCode = (liveConfig.update && liveConfig.update.version_code) || 0;
+    if (liveCode > 0 && code < liveCode) { toast("Version code live code (" + liveCode + ") se chhota hai — user ko ye update nahi dikhega. Bada code rakho", true); $("newVerCode").focus(); return; }
+    const pUrl = $("patchUrl").value.trim();
+    const pBase = parseInt($("patchBaseCode").value, 10) || 0;
+    if (pUrl && !/^https?:\/\//i.test(pUrl)) { toast("Patch link https:// se shuru hona chahiye", true); $("patchUrl").focus(); return; }
+    if (pUrl && pBase <= 0) { toast("Patch diya hai to base version code bhi likho — patch kis version par lagega", true); $("patchBaseCode").focus(); return; }
+    if (pUrl && pBase >= code) { toast("Base version code naye code se chhota hona chahiye — patch purane version se naye par lagta hai", true); $("patchBaseCode").focus(); return; }
+    if (!pUrl && pBase > 0) { toast("Base version code likha hai par patch file/link nahi hai — patch upload karo ya base code 0 karo", true); $("patchUrl").focus(); return; }
+  }
+  const old = btn.innerHTML;
+  btn.disabled = true;
+  btn.classList.add("loading");
+  btn.textContent = section === "update" ? "Update Live ho raha hai…" : "Save ho raha hai…";
+  try {
+    /* 1) Taaza live config padho — dusra hissa na ude */
+    let cfg;
+    try {
+      const live = await fetchLiveConfig();
+      cfg = live.config;
+    } catch (e) {
+      throw new Error("Taaza setting padh nahi paaya — internet check karo, phir dobara try karo");
+    }
+    /* 2) Sirf ye hissa badlo, poora config bhejo */
+    cfg = applySection(cfg, section);
+    const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/update_app_config", {
+      method: "POST",
+      headers: {
+        apikey: ANON_KEY,
+        Authorization: "Bearer " + ANON_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ p_token: ADMIN_TOKEN, p_config: cfg })
+    });
+    if (!res.ok) {
+      let detail = "";
+      try { const j = await res.json(); detail = j.message || ""; } catch (e) {}
+      throw new Error(detail || ("Server ne mana kar diya (" + res.status + ")"));
+    }
+    liveConfig = cfg;
+    liveUpdatedAt = new Date().toISOString();
+    connected = true;
+    fillForms(section);
+    renderAll();
+    setLive("ok", "LIVE — server se juda hai");
+    btn.classList.remove("loading");
+    btn.classList.add("success");
+    btn.innerHTML = icon("check") + (section === "update" ? "Update Live ho gaya" : "Live ho gaya");
+    toast(section === "update" ? "✓ Update Live ho gaya — user ko popup milega" : "✓ Live ho gaya");
+    setTimeout(() => { btn.classList.remove("success"); btn.innerHTML = old; }, 2200);
+  } catch (e) {
+    toast("Save nahi hua: " + e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove("loading");
+    if (!btn.classList.contains("success")) btn.innerHTML = old;
+  }
+}
+
+/* ---------- Upload (Supabase Storage: releases / media bucket) ---------- */
+function safeFileName(versionName, fileName) {
+  let base = (versionName || "").trim();
+  if (base) base = "KwaSnap-" + base;
+  else base = (fileName || "KwaSnap").replace(/\.apk$/i, "");
+  base = base.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/-+/g, "-").replace(/^[-.]+|[-.]+$/g, "");
+  if (!base) base = "KwaSnap-update";
+  return base + ".apk";
+}
+function safeGenericName(fileName, fallbackExt) {
+  const m = String(fileName || "").match(/\.([A-Za-z0-9]{1,8})$/);
+  const ext = m ? m[1].toLowerCase() : fallbackExt;
+  let base = String(fileName || "file").replace(/\.[A-Za-z0-9]{1,8}$/, "")
+    .replace(/[^A-Za-z0-9._-]+/g, "-").replace(/-+/g, "-").replace(/^[-.]+|[-.]+$/g, "");
+  if (!base) base = "file";
+  return base + "-" + Date.now().toString(36) + "." + ext;
+}
+function fmtMB(bytes) { return (bytes / 1048576).toFixed(1) + " MB"; }
+function fmtSize(bytes) {
+  bytes = Number(bytes) || 0;
+  if (bytes <= 0) return "—";
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+  return fmtMB(bytes);
+}
+
+/* Ek hi upload raasta: APK, patch, media — progress ke saath.
+   opts: {file/blob, bucket, name, contentType, wrap, fill, text, msg, okText, failHint, onOk(url)} */
+function uploadToBucket(opts) {
+  const wrap = $(opts.wrap), fill = $(opts.fill), text = $(opts.text), msg = $(opts.msg);
+  wrap.hidden = false;
+  fill.style.width = "0%";
+  text.textContent = "Upload ho raha hai… 0% (" + opts.name + ")";
+  if (msg) msg.textContent = "";
+  setUploading(1);
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", SUPABASE_URL + "/storage/v1/object/" + opts.bucket + "/" + encodeURIComponent(opts.name));
+  xhr.setRequestHeader("apikey", ANON_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + ANON_KEY);
+  xhr.setRequestHeader("Content-Type", opts.contentType || "application/octet-stream");
+  xhr.setRequestHeader("x-upsert", "true");
+  xhr.upload.onprogress = e => {
+    if (e.lengthComputable && e.total > 0) {
+      const pct = Math.round(e.loaded * 100 / e.total);
+      fill.style.width = pct + "%";
+      text.textContent = "Upload ho raha hai… " + pct + "% (" + fmtMB(e.loaded) + " / " + fmtMB(e.total) + ")";
+    } else {
+      text.textContent = "Upload ho raha hai… (" + fmtMB(e.loaded) + " gaya)";
+    }
+  };
+  xhr.onload = () => {
+    setUploading(-1);
+    if (xhr.status >= 200 && xhr.status < 300) {
+      const url = SUPABASE_URL + "/storage/v1/object/public/" + opts.bucket + "/" + encodeURIComponent(opts.name);
+      fill.style.width = "100%";
+      text.textContent = "Upload ho gaya — link neeche bhar gaya hai";
+      if (msg) msg.innerHTML = opts.okText || ("<b>" + esc(opts.name) + "</b> server par chadh gaya.");
+      toast("Upload ho gaya");
+      if (opts.onOk) opts.onOk(url);
+    } else {
+      let detail = "";
+      try { const j = JSON.parse(xhr.responseText) || {}; detail = j.message || j.error || ""; } catch (e) {}
+      fill.style.width = "0%";
+      text.textContent = "Upload nahi hua (" + xhr.status + ")";
+      if (msg) msg.innerHTML = "Upload fail ho gaya" + (detail ? " — " + esc(detail) : "") + ". " + (opts.failHint || "");
+      toast("Upload fail — link wala raasta use karo", true);
+    }
+  };
+  xhr.onerror = () => {
+    setUploading(-1);
+    fill.style.width = "0%";
+    text.textContent = "Upload nahi hua — internet band lagta hai";
+    if (msg) msg.innerHTML = "Internet ki wajah se upload ruk gaya. Dobara try karo. " + (opts.failHint || "");
+    toast("Upload fail — internet check karo", true);
+  };
+  xhr.send(opts.file);
+}
+
+function uploadApk(file) {
+  const msg = $("uploadMsg");
+  if (!/\.apk$/i.test(file.name)) {
+    msg.innerHTML = "Ye <b>.apk</b> file nahi lagti. Sahi APK choose karo, ya neeche link haath se daal do.";
+    return;
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    msg.innerHTML = "File 50 MB se badi hai (" + fmtMB(file.size) +
+      ") — yahan upload nahi hogi. APK kahin aur rakh kar uska link neeche haath se daal do.";
+    return;
+  }
+  $("newApkSize").value = file.size;
+  uploadToBucket({
+    file, bucket: "releases", name: safeFileName($("newVerName").value, file.name),
+    contentType: "application/vnd.android.package-archive",
+    wrap: "uploadWrap", fill: "uploadFill", text: "uploadText", msg: "uploadMsg",
+    okText: "APK server par chadh gaya. Ab changelog likho aur <b>Update bhejo / Live karo</b> dabao.",
+    failHint: "Ghabrao mat: APK kahin aur rakh kar uska seedha link neeche <b>APK ka link</b> me haath se daal do, update phir bhi Live ho jayega.",
+    onOk: url => { $("newApkUrl").value = url; updatePatchSummary(); }
+  });
+}
+
+function uploadPatchFile(file, displayName) {
+  const msg = $("patchUploadMsg");
+  const name0 = displayName || file.name || "patch.kwp";
+  if (!/\.kwp$/i.test(name0)) {
+    msg.innerHTML = "Ye <b>.kwp</b> patch file nahi lagti. Neeche wale tool se patch banao, phir wahi file choose karo.";
+    return;
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    msg.innerHTML = "Patch file 50 MB se badi hai — itna bada patch faydemand nahi, poora APK hi bhejo.";
+    return;
+  }
+  $("patchSize").value = file.size;
+  let base = name0.replace(/\.kwp$/i, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "");
+  if (!base) base = "KwaSnap-patch";
+  uploadToBucket({
+    file, bucket: "releases", name: base + ".kwp",
+    contentType: "application/octet-stream",
+    wrap: "patchUploadWrap", fill: "patchUploadFill", text: "patchUploadText", msg: "patchUploadMsg",
+    okText: "Patch server par chadh gaya. <b>Base version code</b> likhna mat bhoolna, phir <b>Update bhejo / Live karo</b> dabao.",
+    failHint: "Patch kahin aur rakh kar uska seedha link neeche <b>Patch ka link</b> me haath se daal do.",
+    onOk: url => { $("patchUrl").value = url; updatePatchSummary(); }
+  });
+}
+
+function uploadMedia(file) {
+  const msg = $("cadUploadMsg");
+  const isVideo = /^video\//.test(file.type) || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
+  const isImage = /^image\//.test(file.type) || /\.(jpg|jpeg|png|webp|gif)$/i.test(file.name);
+  if (!isVideo && !isImage) {
+    msg.innerHTML = "Ye image ya video file nahi lagti. Photo (jpg/png/webp) ya video (mp4/webm) choose karo.";
+    return;
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    msg.innerHTML = "File 50 MB se badi hai (" + fmtMB(file.size) + ") — chhoti file rakho, bada ad user ka data khayega. Ya media kahin aur rakh kar link haath se daal do.";
+    return;
+  }
+  $("cadType").value = isVideo ? "video" : "image";
+  uploadToBucket({
+    file, bucket: "media", name: safeGenericName(file.name, isVideo ? "mp4" : "jpg"),
+    contentType: file.type || (isVideo ? "video/mp4" : "image/jpeg"),
+    wrap: "cadUploadWrap", fill: "cadUploadFill", text: "cadUploadText", msg: "cadUploadMsg",
+    okText: "Media server par chadh gaya — preview me dikh raha hai. Ab <b>Save / Live karo</b> dabao.",
+    failHint: "Media kahin aur rakh kar uska seedha link neeche <b>Media ka link</b> me haath se daal do.",
+    onOk: url => { $("cadMediaUrl").value = url; updateCadPreview(); }
+  });
+}
+
+/* ---------- Forms bharo ---------- */
+/* section diya ho to sirf wahi form taaza karo — dusre page par likha
+   aadha kaam (unsaved) save/refresh se na ude. */
+function fillForms(section) {
+  const c = liveConfig;
+  const all = !section;
+  if (all || section === "announcement") {
+    $("annEnabled").checked = !!c.announcement.enabled;
+    $("annText").value = c.announcement.text || "";
+  }
+  if (all || section === "maintenance") {
+    $("maintEnabled").checked = !!c.maintenance.enabled;
+    $("maintText").value = c.maintenance.message || "";
+  }
+  if (all || section === "force_update") {
+    $("updMinVersion").value = c.force_update.min_version_code || 0;
+    $("updUrl").value = c.force_update.update_url || "";
+    $("updText").value = c.force_update.message || "";
+  }
+  if (all || section === "ads") $("adsEnabled").checked = c.ads_enabled !== false;
+  if (all || section === "customad") {
+    $("cadEnabled").checked = !!c.custom_ad.enabled;
+    $("cadType").value = c.custom_ad.type === "video" ? "video" : "image";
+    $("cadMediaUrl").value = c.custom_ad.media_url || "";
+    $("cadLinkUrl").value = c.custom_ad.link_url || "";
+    $("cadLinkEnabled").checked = !!c.custom_ad.link_enabled;
+  }
+  if (all || section === "update") {
+    if (c.update.version_code > 0 || section === "update") {
+      $("newVerName").value = c.update.version_name || "";
+      $("newVerCode").value = c.update.version_code || "";
+      $("newApkUrl").value = c.update.apk_url || "";
+      $("newApkSize").value = c.update.apk_size || 0;
+      $("newChangelog").value = c.update.changelog || "";
+      $("newForce").checked = !!c.update.force;
+      $("patchUrl").value = c.update.patch_url || "";
+      $("patchSize").value = c.update.patch_size || 0;
+      $("patchBaseCode").value = c.update.base_version_code || 0;
+    }
+    updatePatchSummary();
+  }
+  if (all || section === "platforms") {
+    PLATFORMS.forEach(p => {
+      const box = $("plat-" + p.key);
+      if (box) box.checked = c.platforms[p.key] !== false;
+      updatePlatState(p.key);
+    });
+  }
+  updatePreviews();
+  updateStateLines();
+  updateCadPreview();
+}
+
+function updateStateLines() {
+  const ann = $("annEnabled").checked, maint = $("maintEnabled").checked, ads = $("adsEnabled").checked;
+  $("annStateLine").innerHTML = ann
+    ? '<span class="state-on">● ON hai</span> — Save karte hi patti Home par dikhegi'
+    : '<span class="state-off">● Band hai</span> — Home par koi patti nahi dikhegi';
+  $("maintStateLine").innerHTML = maint
+    ? '<span class="state-warn">● ON hai</span> — Save karte hi download band ho jayega'
+    : '<span class="state-on">● Band hai</span> — sab chalu hai, download ho raha hai';
+  $("adsStateLine").innerHTML = ads
+    ? '<span class="state-on">● ON hai</span> — advertisement dikh raha hai, kamai chalu'
+    : '<span class="state-warn">● Band hai</span> — koi ad nahi, kamai bhi band';
+  const cad = $("cadEnabled") && $("cadEnabled").checked;
+  if ($("cadStateLine")) $("cadStateLine").innerHTML = cad
+    ? '<span class="state-on">● ON hai</span> — Save karte hi bade ad ki jagah tumhara media chalega'
+    : '<span class="state-off">● Band hai</span> — purana (aam) bada ad chalega';
+  const on = PLATFORMS.filter(p => $("plat-" + p.key) && $("plat-" + p.key).checked).length;
+  const pill = $("platPill");
+  pill.textContent = on + " / " + PLATFORMS.length + " chalu";
+  pill.className = "state-pill " + (on === PLATFORMS.length ? "on" : "warn");
+}
+
+function updatePreviews() {
+  const ann = $("annText").value.trim();
+  $("annPreviewText").textContent = ann || "Tumhara sandesh yahan dikhega";
+  const maint = $("maintText").value.trim();
+  $("maintPreview").textContent = maint || "App ki marammat chal rahi hai. Thodi der baad try karo.";
+  /* Update popup preview */
+  const name = $("newVerName").value.trim();
+  const code = $("newVerCode").value.trim();
+  const log = $("newChangelog").value.trim();
+  $("puVer").textContent = "Version " + (name || "—") + (code ? " (code " + code + ")" : "");
+  $("puLog").textContent = log || "Kya naya hai, yahan dikhega.";
+  $("puLater").style.display = $("newForce").checked ? "none" : "";
+}
+
+/* ---------- Dashboard render ---------- */
+function renderAll() { renderDashboard(); renderLiveUpdate(); }
+
+function renderDashboard() {
+  const c = liveConfig;
+  const platsOn = PLATFORMS.filter(p => c.platforms[p.key] !== false).length;
+  const upd = c.update || DEFAULT_CONFIG.update;
+  const hasUpd = upd.version_code > 0;
+
+  /* Hero */
+  $("heroUpdated").innerHTML = icon("clock") + "Last updated: " + esc(fmtTime(liveUpdatedAt));
+  $("heroVersion").innerHTML = icon("update") + "Live update: " + esc(hasUpd
+    ? (upd.version_name || "?") + " (code " + upd.version_code + ")" + (upd.force ? " • Force" : "")
+    : "koi nahi");
+  $("heroMaint").innerHTML = icon("maintenance") + "Maintenance: " + (c.maintenance.enabled ? "ON — download band" : "Band — sab chalu");
+  $("heroPlatNum").textContent = platsOn + "/" + PLATFORMS.length;
+  $("heroRing").style.setProperty("--pct", Math.round(platsOn * 100 / PLATFORMS.length));
+  $("heroPlatSub").textContent = platsOn === PLATFORMS.length
+    ? "Saare platform chalu hain"
+    : PLATFORMS.filter(p => c.platforms[p.key] === false).map(p => p.name.split(" ")[0]).join(", ") + " band hai";
+  if ($("sideVer")) $("sideVer").textContent = "Live update: " +
+    (hasUpd ? (upd.version_name || "?") + " (code " + upd.version_code + ")" : "koi nahi");
+
+  /* Stat cards */
+  const stats = [
+    { page: "platforms", icon: "platforms", name: "Platforms ON", big: platsOn + " / " + PLATFORMS.length,
+      cls: platsOn === PLATFORMS.length ? "state-on" : "state-warn",
+      accent: "linear-gradient(90deg,#06b6d4,#34d399)",
+      sub: PLATFORMS.map(p => (c.platforms[p.key] !== false ? "ON " : "Band ") + p.name.split(" ")[0]).join("  •  ") },
+    { page: "update", icon: "update", name: "Live Update", big: hasUpd ? (upd.version_name || "—") : "Koi nahi",
+      cls: hasUpd ? "state-on" : "state-off",
+      accent: "linear-gradient(90deg,#7c3aed,#ec4899)",
+      sub: hasUpd ? "Code " + upd.version_code + (upd.force ? " • Force ON" : " • Force band") : "Update page se naya version bhejo" },
+    { page: "maintenance", icon: "maintenance", name: "Maintenance", big: c.maintenance.enabled ? "ON hai" : "Band hai",
+      cls: c.maintenance.enabled ? "state-warn" : "state-on",
+      accent: "linear-gradient(90deg,#f59e0b,#f87171)",
+      sub: c.maintenance.enabled ? "Download band hai — Saved chalegi" : "Sab chalu, download ho raha hai" },
+    { page: "announcement", icon: "announcement", name: "Announcement", big: c.announcement.enabled ? "ON hai" : "Band hai",
+      cls: c.announcement.enabled ? "state-on" : "state-off",
+      accent: "linear-gradient(90deg,#ec4899,#fb7185)",
+      sub: c.announcement.enabled ? (c.announcement.text || "(sandesh khaali hai)") : "Home par koi patti nahi dikh rahi" },
+    { page: "ads", icon: "ads", name: "Ads", big: c.ads_enabled !== false ? "ON hai" : "Band hai",
+      cls: c.ads_enabled !== false ? "state-on" : "state-warn",
+      accent: "linear-gradient(90deg,#34d399,#06b6d4)",
+      sub: c.ads_enabled !== false ? "Advertisement dikh raha hai, kamai chalu" : "Koi ad nahi — kamai bhi band" },
+    { page: "stats", icon: "users", name: "Kul User", big: statsData ? fmtNum(statsData.totalUsers) + (statsData.usersCapped ? "+" : "") : "—",
+      cls: "state-on", accent: "linear-gradient(90deg,#06b6d4,#7c3aed)",
+      sub: statsData ? ("Aaj ke user: " + fmtNum(statsData.todayUsers)) : (statsError ? "Stats abhi nahi mile — Stats page dekho" : "Ginati load ho rahi hai…") },
+    { page: "stats", icon: "download", name: "Aaj ke Download", big: statsData ? fmtNum(statsData.todayDownloads) : "—",
+      cls: "state-on", accent: "linear-gradient(90deg,#34d399,#facc15)",
+      sub: statsData ? ("Kul download: " + fmtNum(statsData.totalDownloads)) : (statsError ? "Stats abhi nahi mile — Stats page dekho" : "Ginati load ho rahi hai…") },
+    { page: "badaad", icon: "badaad", name: "Bada Ad", big: c.custom_ad.enabled ? "ON hai" : "Band hai",
+      cls: c.custom_ad.enabled ? "state-on" : "state-off",
+      accent: "linear-gradient(90deg,#f59e0b,#ec4899)",
+      sub: c.custom_ad.enabled ? ((c.custom_ad.type === "video" ? "Video" : "Image") + " chal raha hai bade ad ki jagah") : "Purana (aam) bada ad chal raha hai" },
+    { page: "api", icon: "api", name: "Server", big: connected ? "LIVE" : "—",
+      cls: connected ? "state-on" : "state-bad",
+      accent: "linear-gradient(90deg,#06b6d4,#7c3aed)",
+      sub: connected ? "Last updated: " + fmtTime(liveUpdatedAt) : "Server se nahi juda — ⟳ dabao" }
+  ];
+  $("statGrid").innerHTML = stats.map((s, i) =>
+    `<div class="stat-card" data-go="${s.page}" style="--accent:${s.accent};animation-delay:${i * 60}ms">
+       <div class="stat-icon">${icon(s.icon)}</div>
+       <div class="stat-name">${s.name}</div>
+       <div class="stat-big ${s.cls}">${esc(s.big)}</div>
+       <div class="stat-sub">${esc(s.sub)}</div>
+     </div>`).join("");
+
+  /* Saare controls ka haal */
+  const controls = [
+    { page: "update", icon: "update", name: "Update", sub: hasUpd ? "Version " + (upd.version_name || "?") + ", code " + upd.version_code : "Abhi koi update live nahi",
+      state: hasUpd ? (upd.force ? "Force ON" : "Live hai") : "Band", cls: hasUpd ? (upd.force ? "state-warn" : "state-on") : "state-off" },
+    { page: "announcement", icon: "announcement", name: "Announcement", sub: c.announcement.enabled ? (c.announcement.text || "(khaali)") : "Home par patti nahi hai",
+      state: c.announcement.enabled ? "ON" : "Band", cls: c.announcement.enabled ? "state-on" : "state-off" },
+    { page: "maintenance", icon: "maintenance", name: "Maintenance", sub: c.maintenance.enabled ? (c.maintenance.message || "Download band hai") : "Download chalu hai",
+      state: c.maintenance.enabled ? "ON" : "Band", cls: c.maintenance.enabled ? "state-warn" : "state-on" },
+    { page: "platforms", icon: "platforms", name: "Platforms", sub: PLATFORMS.map(p => (c.platforms[p.key] !== false ? "ON " : "Band ") + p.name.split(" ")[0]).join("  •  "),
+      state: platsOn + "/" + PLATFORMS.length, cls: platsOn === PLATFORMS.length ? "state-on" : "state-warn" },
+    { page: "ads", icon: "ads", name: "Ads", sub: c.ads_enabled !== false ? "Advertisement dikh raha hai" : "Koi ad nahi dikh raha",
+      state: c.ads_enabled !== false ? "ON" : "Band", cls: c.ads_enabled !== false ? "state-on" : "state-warn" },
+    { page: "badaad", icon: "badaad", name: "Bada Ad", sub: c.custom_ad.enabled ? ((c.custom_ad.type === "video" ? "Video" : "Image") + " bade ad ki jagah chal raha hai") : "Purana (aam) bada ad chal raha hai",
+      state: c.custom_ad.enabled ? "ON" : "Band", cls: c.custom_ad.enabled ? "state-on" : "state-off" },
+    { page: "stats", icon: "stats", name: "Stats", sub: statsData ? ("Kul user " + fmtNum(statsData.totalUsers) + " • Kul download " + fmtNum(statsData.totalDownloads)) : "User aur download ki ginati",
+      state: statsData ? fmtNum(statsData.todayDownloads) + " aaj" : "—", cls: "state-on" },
+    { page: "api", icon: "api", name: "API / Server", sub: "Project URL aur API detail",
+      state: connected ? "LIVE" : "Band", cls: connected ? "state-on" : "state-bad" }
+  ];
+  $("controlList").innerHTML = controls.map(x =>
+    `<button class="control-row" data-go="${x.page}">
+       <span class="control-icon">${icon(x.icon)}</span>
+       <span class="control-text"><b>${x.name}</b><span>${esc(x.sub)}</span></span>
+       <span class="control-state ${x.cls}">${esc(x.state)}</span>
+     </button>`).join("");
+
+  /* Haal ki activity */
+  const acts = [
+    { color: connected ? "var(--green)" : "var(--red)", title: connected ? "Server se juda hai" : "Server se nahi juda",
+      text: "Setting aakhri baar " + fmtTime(liveUpdatedAt) + " par badli gayi thi." },
+    { color: hasUpd ? "var(--magenta)" : "rgba(255,255,255,.3)", title: hasUpd ? "Update " + (upd.version_name || "") + " live hai" : "Koi update live nahi hai",
+      text: hasUpd ? ("Code " + upd.version_code + (upd.force ? ", force ON — update bina app nahi chalega." : ", force band — user baad me bhi kar sakta hai.") +
+        (upd.patch_url ? " Patch bhi hai: code " + (upd.base_version_code || "?") + " walon ko sirf " + fmtSize(upd.patch_size) + " download hoga." : "")) : "Update page se naya APK bhej sakte ho." },
+    { color: c.custom_ad.enabled ? "var(--magenta)" : "rgba(255,255,255,.3)", title: c.custom_ad.enabled ? "Bada Ad ON hai" : "Bada Ad band hai",
+      text: c.custom_ad.enabled ? "Download ke neeche tumhara " + (c.custom_ad.type === "video" ? "video" : "image") + " chal raha hai." : "Download ke neeche purana (aam) ad chal raha hai." },
+    { color: c.maintenance.enabled ? "var(--amber)" : "var(--green)", title: c.maintenance.enabled ? "Maintenance ON hai" : "Maintenance band hai",
+      text: c.maintenance.enabled ? "Download band hai, Saved video chalegi. Kaam ho jaye to OFF kar dena." : "User aaram se download kar sakte hain." },
+    { color: platsOn === PLATFORMS.length ? "var(--green)" : "var(--amber)", title: platsOn + " / " + PLATFORMS.length + " platform chalu",
+      text: platsOn === PLATFORMS.length ? "Kwai, TikTok, X, RedNote, Instagram, Facebook — sab chalu." :
+        "Band: " + PLATFORMS.filter(p => c.platforms[p.key] === false).map(p => p.name).join(", ") }
+  ];
+  $("activityList").innerHTML = acts.map(a =>
+    `<div class="activity-row"><span class="activity-dot" style="background:${a.color};box-shadow:0 0 10px ${a.color}"></span>
+       <div><b>${esc(a.title)}</b><p>${esc(a.text)}</p></div></div>`).join("");
+
+  $("configSummary").innerHTML =
+    "<b>Config ka saar:</b> Ads " + (c.ads_enabled !== false ? "ON" : "band") +
+    " • Announcement " + (c.announcement.enabled ? "ON" : "band") +
+    " • Maintenance " + (c.maintenance.enabled ? "ON" : "band") +
+    " • Platforms " + platsOn + "/" + PLATFORMS.length +
+    " • Update " + (hasUpd ? esc(upd.version_name || "?") + " (code " + upd.version_code + ")" : "koi nahi") +
+    " • Bada Ad " + (c.custom_ad.enabled ? "ON (" + (c.custom_ad.type === "video" ? "video" : "image") + ")" : "band") +
+    " • Purana force update " + (c.force_update.min_version_code > 0 ? "code " + c.force_update.min_version_code + " se purane par" : "band") + ".";
+
+}
+
+function renderLiveUpdate() {
+  const upd = liveConfig.update || DEFAULT_CONFIG.update;
+  const has = upd.version_code > 0;
+  const pill = $("liveUpdPill");
+  pill.textContent = has ? (upd.force ? "Force ON" : "Live hai") : "Koi update nahi";
+  pill.className = "state-pill " + (has ? (upd.force ? "warn" : "on") : "");
+  const items = [
+    { label: "Version naam", value: has ? (upd.version_name || "—") : "—" },
+    { label: "Version code", value: has ? String(upd.version_code) : "—" },
+    { label: "Force update", value: has ? (upd.force ? "ON — bina update app nahi chalega" : "Band — user baad me kar sakta hai") : "—" },
+    { label: "Last updated", value: fmtTime(liveUpdatedAt) },
+    { label: "APK size", value: has ? fmtSize(upd.apk_size) : "—" },
+    { label: "Patch", value: has && upd.patch_url ? ("Code " + (upd.base_version_code || "?") + " walon ke liye • " + fmtSize(upd.patch_size)) : "Nahi hai — sab ko poora APK" },
+    { label: "APK link", value: upd.apk_url || "—", wide: true },
+    { label: "Patch link", value: upd.patch_url || "—", wide: true },
+    { label: "Changelog (kya naya hai)", value: upd.changelog || "—", wide: true }
+  ];
+  $("liveUpdGrid").innerHTML = items.map(i =>
+    `<div class="live-upd-item${i.wide ? " wide" : ""}"><small>${i.label}</small><b>${esc(i.value)}</b></div>`
+  ).join("");
+}
+
+/* ---------- Platforms rows ---------- */
+function buildPlatforms() {
+  $("platformRows").innerHTML = PLATFORMS.map(p =>
+    `<div class="plat-row" id="platRow-${p.key}">
+       <div class="plat-icon" style="background:${p.color}">${p.short}</div>
+       <div class="plat-name">${p.name}<div class="plat-state" id="platState-${p.key}"></div></div>
+       <label class="switch" style="--plat-grad:${p.color}"><input type="checkbox" id="plat-${p.key}"><span></span></label>
+     </div>`
+  ).join("");
+  PLATFORMS.forEach(p => {
+    $("plat-" + p.key).addEventListener("change", () => { updatePlatState(p.key); updateStateLines(); });
+  });
+}
+function updatePlatState(key) {
+  const box = $("plat-" + key), label = $("platState-" + key), row = $("platRow-" + key);
+  if (box && label) {
+    label.innerHTML = box.checked
+      ? '<span class="state-on">● Chalu hai</span>'
+      : '<span class="state-bad">● Band hai</span>';
+  }
+  if (box && row) row.classList.toggle("off", !box.checked);
+}
+
+/* ---------- API page ---------- */
+function fillApi() {
+  $("apiBase").textContent = SUPABASE_URL;
+  $("apiRead").textContent = "GET " + SUPABASE_URL + "/rest/v1/app_config?id=eq.1&select=config,updated_at";
+  $("apiWrite").textContent = "POST " + SUPABASE_URL + "/rest/v1/rpc/update_app_config";
+  $("apiBucket").textContent = SUPABASE_URL + "/storage/v1/object/public/releases/<file>.apk";
+  $("apiMedia").textContent = SUPABASE_URL + "/storage/v1/object/public/media/<file>";
+  $("apiStats").textContent = "GET " + SUPABASE_URL + "/rest/v1/app_stats?select=device_hash,event,platform,created_at";
+  document.querySelectorAll("[data-copy]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const text = $(btn.dataset.copy).textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta);
+        ta.select(); document.execCommand("copy"); ta.remove();
+      }
+      btn.classList.add("copied"); btn.innerHTML = icon("check") + "Copied";
+      setTimeout(() => { btn.classList.remove("copied"); btn.innerHTML = icon("copy") + "Copy"; }, 1600);
+      toast("Copy ho gaya");
+    });
+  });
+}
+
+/*PATCH-CORE-START*/
+/* ---------- KWP1 patch format (app team ka tay format — bilkul yahi) ----------
+   Saare number BIG-ENDIAN.
+   Header: magic "KWP1" (4 byte) | u64 baseSize | u64 newSize | u32 opCount
+   Har op kram se:
+     0x01 COPY   : u64 offset, u64 length
+                   (base APK ke [offset, offset+length) byte output me)
+     0x02 INSERT : u32 compressedLength, u64 rawLength,
+                   phir compressedLength byte zlib data
+                   (RFC1950 zlib — kholne par rawLength byte; rawLength <= 4MB)
+   Kul output newSize ke barabar hona chahiye. App base = installed APK,
+   bane APK ka size apk_size se aur "PK" magic se jaanchta hai;
+   fail ho to poora APK download karta hai. */
+function kwU32be(n) {
+  const out = new Uint8Array(4);
+  new DataView(out.buffer).setUint32(0, n >>> 0, false);
+  return out;
+}
+function kwU64be(n) {
+  const out = new Uint8Array(8);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, Math.floor(n / 4294967296), false);
+  dv.setUint32(4, n >>> 0, false);
+  return out;
+}
+function kwReadU32be(buf, st) {
+  if (st.pos + 4 > buf.length) throw new Error("Patch adhoora hai");
+  const v = new DataView(buf.buffer, buf.byteOffset + st.pos, 4).getUint32(0, false);
+  st.pos += 4;
+  return v;
+}
+function kwReadU64be(buf, st) {
+  if (st.pos + 8 > buf.length) throw new Error("Patch adhoora hai");
+  const dv = new DataView(buf.buffer, buf.byteOffset + st.pos, 8);
+  const v = dv.getUint32(0, false) * 4294967296 + dv.getUint32(4, false);
+  st.pos += 8;
+  if (!Number.isSafeInteger(v)) throw new Error("Patch kharab hai (number seema se bahar)");
+  return v;
+}
+/* SHA-256 (shudh JS — file:// par crypto.subtle hamesha nahi milta) */
+function kwSha256(bytes) {
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const len = bytes.length;
+  const total = (((len + 9 + 63) >> 6) << 6);
+  const msg = new Uint8Array(total);
+  msg.set(bytes); msg[len] = 128;
+  const dv = new DataView(msg.buffer);
+  dv.setUint32(total - 4, (len << 3) >>> 0);
+  dv.setUint32(total - 8, Math.floor(len / 536870912));
+  const w = new Int32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < total; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getInt32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i-15],7) ^ rotr(w[i-15],18) ^ (w[i-15] >>> 3);
+      const s1 = rotr(w[i-2],17) ^ rotr(w[i-2],19) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+    }
+    h0=(h0+a)|0; h1=(h1+b)|0; h2=(h2+c)|0; h3=(h3+d)|0;
+    h4=(h4+e)|0; h5=(h5+f)|0; h6=(h6+g)|0; h7=(h7+h)|0;
+  }
+  const out = new Uint8Array(32);
+  const odv = new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, i) => odv.setInt32(i * 4, v));
+  return out;
+}
+function kwHex(bytes) { return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join(""); }
+async function kwDeflateZlib(data) {
+  if (typeof CompressionStream !== "undefined") {
+    try {
+      const cs = new CompressionStream("deflate");
+      const stream = new Blob([data]).stream().pipeThrough(cs);
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch (e) { /* neeche stored-block raasta */ }
+  }
+  /* Stored DEFLATE blocks ko zlib (RFC1950) me lapeto — bina compression ke */
+  const parts = [new Uint8Array([0x78, 0x01])];
+  let pos = 0;
+  do {
+    const chunk = Math.min(65535, data.length - pos);
+    const last = pos + chunk >= data.length;
+    const head = new Uint8Array(5);
+    head[0] = last ? 1 : 0;
+    head[1] = chunk & 255; head[2] = (chunk >> 8) & 255;
+    head[3] = (~chunk) & 255; head[4] = ((~chunk) >> 8) & 255;
+    parts.push(head, data.subarray(pos, pos + chunk));
+    pos += chunk;
+  } while (pos < data.length);
+  let a = 1, b = 0;
+  for (let i = 0; i < data.length; i++) { a = (a + data[i]) % 65521; b = (b + a) % 65521; }
+  const adler = new Uint8Array(4);
+  new DataView(adler.buffer).setUint32(0, ((b << 16) | a) >>> 0, false);
+  parts.push(adler);
+  let total = 0; parts.forEach(p => total += p.length);
+  const out = new Uint8Array(total); let o = 0;
+  parts.forEach(p => { out.set(p, o); o += p.length; });
+  return out;
+}
+async function kwInflateZlib(data, rawLen) {
+  if (typeof DecompressionStream === "undefined") throw new Error("Is browser me patch jaanch nahi ho sakti");
+  const ds = new DecompressionStream("deflate");
+  const stream = new Blob([data]).stream().pipeThrough(ds);
+  const out = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (out.length !== rawLen) throw new Error("Patch kharab hai (INSERT lambai galat)");
+  return out;
+}
+/* Delta banao: 4KB (chhoti file par chhota) rolling-hash block matching */
+async function kwMakePatch(oldBytes, newBytes, onProgress) {
+  const block = Math.max(32, Math.min(4096, Math.floor(Math.min(oldBytes.length, newBytes.length) / 8) || 32));
+  const step = block >= 4096 ? 256 : Math.max(1, block >> 2);
+  const B = 257;
+  let powB = 1;
+  for (let i = 0; i < block - 1; i++) powB = Math.imul(powB, B);
+  const hashAt = (buf, off) => {
+    let h = 0;
+    for (let i = 0; i < block; i++) h = (Math.imul(h, B) + buf[off + i]) | 0;
+    return h >>> 0;
+  };
+  const index = new Map();
+  if (oldBytes.length >= block) {
+    for (let off = 0; off + block <= oldBytes.length; off += step) {
+      const h = hashAt(oldBytes, off);
+      let arr = index.get(h);
+      if (!arr) { arr = []; index.set(h, arr); }
+      if (arr.length < 64) arr.push(off);
+    }
+    /* aakhri tukda bhi index me */
+    const lastOff = oldBytes.length - block;
+    if (lastOff % step !== 0) {
+      const h = hashAt(oldBytes, lastOff);
+      let arr = index.get(h);
+      if (!arr) { arr = []; index.set(h, arr); }
+      if (arr.length < 64) arr.push(lastOff);
+    }
+  }
+  const ops = []; /* {t:'copy',off,len} | {t:'insert',from,to} */
+  let copyBytes = 0, insertBytes = 0;
+  const pushInsert = (from, to) => {
+    while (to > from) {
+      const chunkTo = Math.min(to, from + 524288);
+      ops.push({ t: "insert", from, to: chunkTo });
+      insertBytes += chunkTo - from;
+      from = chunkTo;
+    }
+  };
+  let pos = 0, litStart = 0, hash = null, lastYield = 0;
+  while (pos + block <= newBytes.length) {
+    if (hash === null) hash = hashAt(newBytes, pos);
+    const cands = index.get(hash);
+    let best = null;
+    if (cands) {
+      for (let ci = 0; ci < cands.length && ci < 16; ci++) {
+        const cand = cands[ci];
+        let eq = true;
+        for (let i = 0; i < block; i++) if (oldBytes[cand + i] !== newBytes[pos + i]) { eq = false; break; }
+        if (!eq) continue;
+        let fwd = block;
+        while (cand + fwd < oldBytes.length && pos + fwd < newBytes.length &&
+               oldBytes[cand + fwd] === newBytes[pos + fwd]) fwd++;
+        let back = 0;
+        const maxBack = Math.min(cand, pos - litStart);
+        while (back < maxBack && oldBytes[cand - back - 1] === newBytes[pos - back - 1]) back++;
+        const total = fwd + back;
+        if (!best || total > best.total) best = { cand, fwd, back, total };
+        if (fwd >= 262144) break;
+      }
+    }
+    if (best && best.total >= block) {
+      pushInsert(litStart, pos - best.back);
+      ops.push({ t: "copy", off: best.cand - best.back, len: best.total });
+      copyBytes += best.total;
+      pos += best.fwd;
+      litStart = pos;
+      hash = null;
+    } else {
+      if (pos + block < newBytes.length) {
+        hash = (Math.imul((hash | 0) - Math.imul(newBytes[pos], powB), B) + newBytes[pos + block]) >>> 0;
+      } else hash = null;
+      pos++;
+    }
+    if (onProgress && pos - lastYield > 262144) {
+      lastYield = pos;
+      onProgress(Math.min(92, Math.round(pos * 92 / Math.max(1, newBytes.length))));
+      await new Promise(r => setTimeout(r, 0));
+    }
+  }
+  pushInsert(litStart, newBytes.length);
+  if (onProgress) onProgress(95);
+  const parts = [];
+  parts.push(new TextEncoder().encode("KWP1"));
+  parts.push(kwU64be(oldBytes.length), kwU64be(newBytes.length), kwU32be(ops.length));
+  for (const op of ops) {
+    if (op.t === "copy") {
+      parts.push(new Uint8Array([1]), kwU64be(op.off), kwU64be(op.len));
+    } else {
+      const raw = newBytes.subarray(op.from, op.to);
+      const comp = await kwDeflateZlib(raw);
+      parts.push(new Uint8Array([2]), kwU32be(comp.length), kwU64be(raw.length), comp);
+    }
+  }
+  let total = 0; parts.forEach(p => total += p.length);
+  const out = new Uint8Array(total); let o = 0;
+  parts.forEach(p => { out.set(p, o); o += p.length; });
+  if (onProgress) onProgress(100);
+  return { bytes: out, copyBytes, insertBytes, opCount: ops.length, block };
+}
+/* Patch lagao + jaancho (tool khud jaanch ke liye, app bhi yahi karega) */
+async function kwApplyPatch(oldBytes, patch) {
+  if (patch.length < 24 || patch[0] !== 75 || patch[1] !== 87 || patch[2] !== 80 || patch[3] !== 49)
+    throw new Error("Ye KWP1 patch file nahi hai");
+  const st = { pos: 4 };
+  const baseSize = kwReadU64be(patch, st);
+  const newSize = kwReadU64be(patch, st);
+  const opCount = kwReadU32be(patch, st);
+  if (oldBytes.length !== baseSize) throw new Error("Base file ka size patch se mel nahi khata");
+  const out = new Uint8Array(newSize);
+  let outPos = 0;
+  for (let i = 0; i < opCount; i++) {
+    if (st.pos >= patch.length) throw new Error("Patch adhoora hai (op kat gaya)");
+    const op = patch[st.pos++];
+    if (op === 1) {
+      const off = kwReadU64be(patch, st), len = kwReadU64be(patch, st);
+      if (off + len > oldBytes.length || outPos + len > newSize) throw new Error("Patch kharab hai (COPY seema se bahar)");
+      out.set(oldBytes.subarray(off, off + len), outPos);
+      outPos += len;
+    } else if (op === 2) {
+      const compLen = kwReadU32be(patch, st), rawLen = kwReadU64be(patch, st);
+      if (rawLen > 4 * 1024 * 1024) throw new Error("Patch kharab hai (INSERT tukda 4MB se bada)");
+      if (st.pos + compLen > patch.length || outPos + rawLen > newSize) throw new Error("Patch kharab hai (INSERT seema se bahar)");
+      const raw = await kwInflateZlib(patch.subarray(st.pos, st.pos + compLen), rawLen);
+      st.pos += compLen;
+      out.set(raw, outPos);
+      outPos += rawLen;
+    } else throw new Error("Patch kharab hai (anjaan op " + op + ")");
+  }
+  if (st.pos !== patch.length) throw new Error("Patch kharab hai (ops ke baad extra data)");
+  if (outPos !== newSize) throw new Error("Patch kharab hai (output size galat)");
+  return out;
+}
+/*PATCH-CORE-END*/
+
+/* ---------- Patch summary + Bada Ad preview ---------- */
+function updatePatchSummary() {
+  const el = $("patchSummary");
+  if (!el) return;
+  const url = $("patchUrl").value.trim();
+  const base = parseInt($("patchBaseCode").value, 10) || 0;
+  const size = parseInt($("patchSize").value, 10) || 0;
+  const apkSize = parseInt($("newApkSize").value, 10) || 0;
+  if (!url) { el.textContent = "Patch khaali rakho to sab ko poora APK jayega."; return; }
+  el.innerHTML = "Patch <b>code " + (base || "?") + "</b> wale user ko jayega (" + fmtSize(size) +
+    (apkSize > size && size > 0 ? ", poore APK " + fmtSize(apkSize) + " ke muqable lagbhag " +
+      Math.round(100 - size * 100 / apkSize) + "% bachat" : "") +
+    "). Baaki sab ko poora APK milega.";
+}
+function detectMediaType(url) {
+  if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url)) return "video";
+  if (/\.(jpg|jpeg|png|webp|gif|avif)(\?|#|$)/i.test(url)) return "image";
+  return null;
+}
+function updateCadPreview() {
+  const box = $("cadPreviewBox");
+  if (!box) return;
+  const url = $("cadMediaUrl").value.trim();
+  const type = $("cadType").value;
+  const linkOn = $("cadLinkEnabled").checked;
+  const link = $("cadLinkUrl").value.trim();
+  if (!url) {
+    box.innerHTML = '<div class="cad-empty">Abhi koi media nahi hai — file choose karo ya link daalo, preview yahan dikhega.</div>';
+  } else if (type === "video") {
+    box.innerHTML = '<video class="cad-media" controls muted loop playsinline preload="metadata" src="' + esc(url) + '"></video>';
+  } else {
+    box.innerHTML = '<img class="cad-media" alt="Bada ad preview" src="' + esc(url) + '">';
+    const img = box.querySelector("img");
+    img.addEventListener("error", () => {
+      box.innerHTML = '<div class="cad-empty">Image load nahi hui — link check karo, ya type sahi chuno (image/video).</div>';
+    });
+  }
+  $("cadLinkNote").textContent = !$("cadEnabled").checked
+    ? "Bada Ad abhi BAND hai — Save ke baad bhi purana ad chalega. Chalana ho to upar toggle ON karo."
+    : linkOn
+      ? (link ? "Ad par dabane se ye link khulega: " + link : "Link ON hai par link khaali hai — link likho.")
+      : "Ad sirf dikhega — dabane se kuch nahi hoga.";
+}
+
+/* ---------- Stats (app_stats table) ---------- */
+let statsData = null;
+let statsError = null;
+let statsLoading = false;
+function fmtNum(n) { return (Number(n) || 0).toLocaleString("en-IN"); }
+function statsHeaders(extra) {
+  return Object.assign({ apikey: ANON_KEY, Authorization: "Bearer " + ANON_KEY }, extra || {});
+}
+async function statsCount(query) {
+  const res = await fetch(SUPABASE_URL + "/rest/v1/app_stats?" + query, {
+    headers: statsHeaders({ Prefer: "count=exact", Range: "0-0" })
+  });
+  if (!res.ok) throw new Error("stats " + res.status);
+  const cr = res.headers.get("content-range") || "";
+  const total = parseInt((cr.split("/")[1] || "").trim(), 10);
+  if (isNaN(total)) throw new Error("ginati nahi mili");
+  return total;
+}
+async function statsRows(query, cap) {
+  const rows = [];
+  const pageSize = 1000;
+  while (rows.length < cap) {
+    const from = rows.length, to = Math.min(cap, from + pageSize) - 1;
+    const res = await fetch(SUPABASE_URL + "/rest/v1/app_stats?" + query, {
+      headers: statsHeaders({ Range: from + "-" + to })
+    });
+    if (!res.ok) throw new Error("stats " + res.status);
+    const batch = await res.json();
+    if (!Array.isArray(batch) || !batch.length) break;
+    rows.push.apply(rows, batch);
+    if (batch.length < pageSize) break;
+  }
+  return rows;
+}
+function todayStartIso() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.toISOString();
+}
+async function loadStats(force) {
+  if (statsLoading) return;
+  if (statsData && !force) { renderStats(); return; }
+  statsLoading = true;
+  const msg = $("statsMsg");
+  if (msg && !statsData) msg.textContent = "Ginati load ho rahi hai…";
+  try {
+    const today = encodeURIComponent(todayStartIso());
+    const [totalDownloads, todayDownloads, totalOpens] = await Promise.all([
+      statsCount("select=device_hash&event=eq.download"),
+      statsCount("select=device_hash&event=eq.download&created_at=gte." + today),
+      statsCount("select=device_hash&event=eq.open")
+    ]);
+    const cap = 20000;
+    const openRows = await statsRows("select=device_hash,created_at&event=eq.open&order=created_at.asc", cap);
+    const users = new Set(), todayUsersSet = new Set();
+    const todayMs = new Date(); todayMs.setHours(0, 0, 0, 0);
+    openRows.forEach(r => {
+      if (r.device_hash) users.add(r.device_hash);
+      if (r.device_hash && r.created_at && new Date(r.created_at) >= todayMs) todayUsersSet.add(r.device_hash);
+    });
+    const platformCounts = {};
+    await Promise.all(PLATFORMS.map(async p => {
+      platformCounts[p.key] = await statsCount(
+        "select=device_hash&event=eq.download&platform=eq." + encodeURIComponent(p.key));
+    }));
+    const knownDownloads = PLATFORMS.reduce((a, p) => a + (platformCounts[p.key] || 0), 0);
+    statsData = {
+      totalUsers: users.size, todayUsers: todayUsersSet.size,
+      totalDownloads, todayDownloads, platformCounts,
+      otherDownloads: Math.max(0, totalDownloads - knownDownloads),
+      usersCapped: totalOpens > openRows.length, openRowsRead: openRows.length, totalOpens
+    };
+    statsError = null;
+  } catch (e) {
+    statsError = e;
+    if (!statsData) statsData = null;
+  } finally {
+    statsLoading = false;
+    renderStats();
+    renderDashboard();
+  }
+}
+function renderStats() {
+  const msg = $("statsMsg"), grid = $("statsGrid"), bars = $("platformBars"), note = $("statsNote");
+  if (!grid) return;
+  if (!statsData) {
+    msg.innerHTML = statsError
+      ? "Stats abhi nahi mile — app_stats table abhi bani nahi hai ya khaali hai, ya internet band hai. Panel ke baaki page bilkul theek chalenge. Table ban jane par yahan ginati khud dikhne lagegi."
+      : "Ginati load ho rahi hai…";
+    grid.innerHTML = "";
+    bars.innerHTML = '<p class="hint">Abhi koi ginati nahi hai.</p>';
+    note.textContent = "";
+    return;
+  }
+  const d = statsData;
+  msg.textContent = d.totalOpens === 0 && d.totalDownloads === 0
+    ? "Abhi koi user/download record nahi hai — app se pehla record aate hi ginati yahan dikhegi."
+    : "Taaza ginati — " + fmtTime(new Date().toISOString()) + " tak ki.";
+  const cards = [
+    { icon: "users", name: "Kul User", big: fmtNum(d.totalUsers) + (d.usersCapped ? "+" : ""), sub: "Alag-alag device gin kar" },
+    { icon: "users", name: "Aaj ke User", big: fmtNum(d.todayUsers), sub: "Aaj app kholne wale" },
+    { icon: "download", name: "Kul Download", big: fmtNum(d.totalDownloads), sub: "Ab tak ke saare download" },
+    { icon: "download", name: "Aaj ke Download", big: fmtNum(d.todayDownloads), sub: "Aaj hue download" }
+  ];
+  grid.innerHTML = cards.map((c, i) =>
+    '<div class="stat-card no-go" style="animation-delay:' + (i * 60) + 'ms">' +
+    '<div class="stat-icon">' + icon(c.icon) + '</div>' +
+    '<div class="stat-name">' + c.name + '</div>' +
+    '<div class="stat-big state-on">' + esc(c.big) + '</div>' +
+    '<div class="stat-sub">' + esc(c.sub) + '</div></div>').join("");
+  const rows = PLATFORMS.map(p => ({ name: p.name, color: p.color, n: d.platformCounts[p.key] || 0 }));
+  if (d.otherDownloads > 0) rows.push({ name: "Baaki / anjaan", color: "linear-gradient(135deg,#6b7280,#374151)", n: d.otherDownloads });
+  const max = Math.max(1, ...rows.map(r => r.n));
+  bars.innerHTML = rows.map(r =>
+    '<div class="bar-row"><span class="bar-name">' + esc(r.name.split(" ")[0]) + '</span>' +
+    '<span class="bar-track"><span class="bar-fill" style="width:' + Math.round(r.n * 100 / max) + '%;background:' + r.color + '"></span></span>' +
+    '<span class="bar-num">' + fmtNum(r.n) + '</span></div>').join("");
+  note.textContent = d.usersCapped
+    ? "Note: user ginati pehle " + fmtNum(d.openRowsRead) + " record padh kar nikali gayi hai (kul open record " +
+      fmtNum(d.totalOpens) + ") — isliye kul user ke aage + laga hai, asal ginati isse zyada ho sakti hai."
+    : "";
+}
+
+/* ---------- Init ---------- */
+paintIcons(document);
+buildNav();
+buildPlatforms();
+fillApi();
+showPage();
+document.addEventListener("click", e => {
+  const go = e.target.closest("[data-go]");
+  if (go) location.hash = "#/" + go.dataset.go;
+});
+document.querySelectorAll("[data-save]").forEach(btn =>
+  btn.addEventListener("click", () => saveSection(btn.dataset.save, btn)));
+$("publishUpdateBtn").addEventListener("click", e => saveSection("update", e.currentTarget));
+function bindFile(inputId, nameId, subId, handler) {
+  $(inputId).addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = ""; /* wahi file dobara choose ho sake */
+    if (!file) return;
+    if (nameId) $(nameId).textContent = file.name;
+    if (subId) $(subId).textContent = fmtSize(file.size);
+    handler(file);
+  });
+}
+bindFile("apkFile", "fileName", "fileSub", file => {
+  $("fileSub").textContent = fmtSize(file.size) + " — upload shuru ho raha hai…";
+  uploadApk(file);
+});
+bindFile("patchFile", "patchFileName", "patchFileSub", file => {
+  $("patchFileSub").textContent = fmtSize(file.size) + " — upload shuru ho raha hai…";
+  uploadPatchFile(file);
+});
+bindFile("cadFile", "cadFileName", "cadFileSub", file => {
+  $("cadFileSub").textContent = fmtSize(file.size) + " — upload shuru ho raha hai…";
+  uploadMedia(file);
+});
+["patchUrl", "patchSize", "patchBaseCode", "newApkSize"].forEach(id =>
+  $(id).addEventListener("input", updatePatchSummary));
+["cadMediaUrl", "cadLinkUrl"].forEach(id =>
+  $(id).addEventListener("input", () => {
+    if (id === "cadMediaUrl") {
+      const detected = detectMediaType($("cadMediaUrl").value.trim());
+      if (detected) $("cadType").value = detected;
+    }
+    updateCadPreview();
+  }));
+$("cadType").addEventListener("change", updateCadPreview);
+$("cadLinkEnabled").addEventListener("change", updateCadPreview);
+$("cadEnabled").addEventListener("change", () => { updateStateLines(); updateCadPreview(); });
+$("statsRefreshBtn").addEventListener("click", () => loadStats(true));
+
+/* Patch banane ka tool */
+let patchToolOld = null, patchToolNew = null, madePatch = null;
+bindFile("patchOldFile", "patchOldName", "patchOldSub", file => { patchToolOld = file; madePatch = null; $("patchToolActions").hidden = true; });
+bindFile("patchNewFile", "patchNewName", "patchNewSub", file => { patchToolNew = file; madePatch = null; $("patchToolActions").hidden = true; });
+$("makePatchBtn").addEventListener("click", async () => {
+  const msg = $("patchToolMsg"), wrap = $("patchToolWrap"), fill = $("patchToolFill"), text = $("patchToolText");
+  if (!patchToolOld || !patchToolNew) {
+    msg.textContent = "Pehle purana APK aur naya APK — dono choose karo, phir Patch banao dabao.";
+    return;
+  }
+  if (!/\.apk$/i.test(patchToolOld.name) || !/\.apk$/i.test(patchToolNew.name)) {
+    msg.textContent = "Dono file .apk honi chahiye.";
+    return;
+  }
+  const btn = $("makePatchBtn");
+  btn.disabled = true;
+  wrap.hidden = false;
+  fill.style.width = "2%";
+  text.textContent = "Patch ban raha hai…";
+  msg.textContent = "";
+  try {
+    const oldBytes = new Uint8Array(await patchToolOld.arrayBuffer());
+    const newBytes = new Uint8Array(await patchToolNew.arrayBuffer());
+    if (oldBytes.length === newBytes.length &&
+        kwHex(kwSha256(oldBytes)) === kwHex(kwSha256(newBytes))) {
+      msg.textContent = "Dono APK bilkul ek jaise hain — patch ki zaroorat hi nahi. Naya APK alag version ka choose karo.";
+      wrap.hidden = true;
+      return;
+    }
+    const result = await kwMakePatch(oldBytes, newBytes, pct => {
+      fill.style.width = pct + "%";
+      text.textContent = "Patch ban raha hai… " + pct + "%";
+    });
+    /* Khud jaanch: patch laga kar naya APK bilkul waisa banna chahiye */
+    let verified = false;
+    try {
+      const rebuilt = await kwApplyPatch(oldBytes, result.bytes);
+      verified = rebuilt.length === newBytes.length && kwHex(kwSha256(rebuilt)) === kwHex(kwSha256(newBytes));
+    } catch (e) { verified = false; }
+    const verName = $("newVerName").value.trim();
+    const patchName = (verName ? "KwaSnap-" + verName.replace(/[^A-Za-z0-9._-]+/g, "-") : "KwaSnap-patch") + ".kwp";
+    madePatch = { bytes: result.bytes, name: patchName };
+    const saving = Math.max(0, Math.round(100 - result.bytes.length * 100 / Math.max(1, newBytes.length)));
+    fill.style.width = "100%";
+    text.textContent = "Patch ban gaya";
+    msg.innerHTML = "Patch taiyaar: <b>" + esc(patchName) + "</b> — " + fmtSize(result.bytes.length) +
+      " (naya APK " + fmtSize(newBytes.length) + ", bachat lagbhag <b>" + saving + "%</b>). " +
+      (verified ? "Jaanch pass: patch laga kar naya APK bilkul waisa bana. " : "") +
+      "Ab patch download karke upar choose karo, ya seedha yahin se upload kar do. " +
+      "<b>Base version code</b> me purane APK ka version code likhna mat bhoolna.";
+    $("patchToolActions").hidden = false;
+    $("patchSize").value = result.bytes.length;
+    updatePatchSummary();
+  } catch (e) {
+    fill.style.width = "0%";
+    text.textContent = "Patch nahi bana";
+    msg.textContent = "Patch banane me dikkat aayi: " + e.message + " Dobara try karo, ya computer par make_patch.py se banao.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+$("downloadPatchBtn").addEventListener("click", async () => {
+  if (!madePatch) return;
+  /* Admin APK ke andar: Android bridge se Downloads me save karo */
+  if (window.KwaSnapAdmin && typeof window.KwaSnapAdmin.saveFile === "function") {
+    let binary = "";
+    const bytes = madePatch.bytes;
+    for (let i = 0; i < bytes.length; i += 32768) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+    }
+    window.KwaSnapAdmin.saveFile(madePatch.name, btoa(binary));
+    toast("Patch phone ke Downloads me save ho raha hai");
+    return;
+  }
+  const blob = new Blob([madePatch.bytes], { type: "application/octet-stream" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = madePatch.name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  toast("Patch download ho gaya");
+});
+$("uploadMadePatchBtn").addEventListener("click", () => {
+  if (!madePatch) return;
+  const blob = new Blob([madePatch.bytes], { type: "application/octet-stream" });
+  $("patchFileName").textContent = madePatch.name;
+  $("patchFileSub").textContent = fmtSize(madePatch.bytes.length) + " — tool se bana patch, upload ho raha hai…";
+  uploadPatchFile(blob, madePatch.name);
+});
+
+["annText", "maintText", "newVerName", "newVerCode", "newChangelog"].forEach(id =>
+  $(id).addEventListener("input", updatePreviews));
+$("newForce").addEventListener("change", updatePreviews);
+["annEnabled", "maintEnabled", "adsEnabled"].forEach(id =>
+  $(id).addEventListener("change", updateStateLines));
+async function doRefresh(btn) {
+  if (btn) btn.classList.add("spinning");
+  await loadConfig();
+  loadStats(true);
+  if (btn) btn.classList.remove("spinning");
+  toast(connected ? "Taaza haal load ho gaya" : "Server se nahi juda", !connected);
+}
+$("refreshBtn").addEventListener("click", e => doRefresh(e.currentTarget));
+if ($("refreshBtnSide")) $("refreshBtnSide").addEventListener("click", e => doRefresh(e.currentTarget));
+document.addEventListener("pointerdown", e => {
+  const host = e.target.closest(".save-btn,.stat-card,.nav-item,.bn-item,.copy-btn,.icon-btn,.qa-btn,.control-row,.file-drop,.tool-btn,.side-refresh");
+  if (!host) return;
+  host.classList.add("ripple-host");
+  const r = host.getBoundingClientRect();
+  const d = Math.max(r.width, r.height);
+  const rip = document.createElement("span");
+  rip.className = "ripple";
+  rip.style.width = rip.style.height = d + "px";
+  rip.style.left = (e.clientX - r.left - d / 2) + "px";
+  rip.style.top = (e.clientY - r.top - d / 2) + "px";
+  host.appendChild(rip);
+  setTimeout(() => rip.remove(), 600);
+});
+renderAll();
+updatePreviews();
+updateStateLines();
+updateCadPreview();
+updatePatchSummary();
+loadConfig();
+loadStats(false);
+
+</script>
+</body>
+</html>
